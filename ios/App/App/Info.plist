@@ -29,7 +29,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Kronus uses the camera to attach photos to incident reports.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Kronus uses your location to confirm you're on-site when you clock in and out.</string>
+	<string>Kronus saves your location when you clock in or out, tap a checkpoint, or send an incident report, to show you were on site.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Kronus attaches photos from your library to incident reports.</string>
 	<key>UIApplicationSceneManifest</key>

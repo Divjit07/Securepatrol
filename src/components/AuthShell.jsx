@@ -98,22 +98,37 @@ export default function AuthShell({ children, mode = 'signin' }) {
           <ShineBorder className="w-full max-w-[24rem] sm:max-w-[26rem]" duration={9}>
             <div className="kratos-auth-card">
               {children}
-              <p className="kratos-auth-switch">
-                {mode === 'signin' ? (
-                  <>
-                    New to {BRAND.name}?{' '}
-                    <Link to="/signup" className="kratos-auth-link">
-                      Create an account
-                    </Link>
-                  </>
-                ) : (
-                  <>
-                    Already have an account?{' '}
-                    <Link to="/login" className="kratos-auth-link">
-                      Sign in
-                    </Link>
-                  </>
-                )}
+              {native ? (
+                <p className="kratos-auth-switch">
+                  Your company creates your Kronus account. No login yet? Ask your admin.
+                </p>
+              ) : (
+                <p className="kratos-auth-switch">
+                  {mode === 'signin' ? (
+                    <>
+                      New to {BRAND.name}?{' '}
+                      <Link to="/signup" className="kratos-auth-link">
+                        Create an account
+                      </Link>
+                    </>
+                  ) : (
+                    <>
+                      Already have an account?{' '}
+                      <Link to="/login" className="kratos-auth-link">
+                        Sign in
+                      </Link>
+                    </>
+                  )}
+                </p>
+              )}
+              <p className="kratos-auth-legal">
+                <Link to="/privacy" className="kratos-auth-legal-link">
+                  Privacy
+                </Link>
+                <span aria-hidden="true">·</span>
+                <Link to="/support" className="kratos-auth-legal-link">
+                  Help
+                </Link>
               </p>
             </div>
           </ShineBorder>

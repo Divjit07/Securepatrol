@@ -23,6 +23,14 @@
       "destination": "/security-guard-software-toronto/index.html"
     },
     {
+      "source": "/privacy",
+      "destination": "/privacy/index.html"
+    },
+    {
+      "source": "/support",
+      "destination": "/support/index.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/app.html"
     }

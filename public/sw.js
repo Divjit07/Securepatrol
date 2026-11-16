@@ -11,11 +11,11 @@
 //    the SPA shell (app.html, see scripts/prerender.mjs + vercel.json).
 //  - Everything else same-origin is network-first, cache fallback, and a failed
 //    non-navigation request NEVER falls back to index.html.
-const CACHE_NAME = 'securepatrol-v22'
+const CACHE_NAME = 'securepatrol-v23'
 // Static marketing pages (scripts/prerender.mjs). Served from the network and
 // never stored as the SPA shell — otherwise an offline guard opening /admin
 // could get a landing page instead of the app.
-const MARKETING_PATHS = new Set(["/guard-tour-app", "/gps-guard-tracking", "/security-guard-scheduling-software", "/incident-reporting-software", "/security-guard-software-toronto"])
+const MARKETING_PATHS = new Set(["/guard-tour-app", "/gps-guard-tracking", "/security-guard-scheduling-software", "/incident-reporting-software", "/security-guard-software-toronto", "/privacy", "/support"])
 const SHELL_URLS = [
   '/',
   '/index.html',

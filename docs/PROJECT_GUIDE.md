@@ -17,10 +17,10 @@ Three portals, one React app, role-gated:
 | Portal | Who | Core jobs |
 |---|---|---|
 | **Admin** | Company owner/office admin | Manage sites, guards, clients, checkpoints; build schedules (Roster); payroll reports; approve scans; monitor alerts |
-| **Guard** | Field guards (phones) | Clock in by scanning NFC/QR checkpoints, patrol rounds, view schedule, claim open shifts, report incidents, approve timesheets |
+| **Guard** | Field guards (phones) | Clock in/out (geofenced GPS or a clock NFC tag), tap NFC checkpoints on patrol (Android Chrome only — no Web NFC on iPhone), view schedule, claim open shifts, report incidents, approve timesheets |
 | **Client** | Building owners | Read-only: scan history, who's on duty, coverage schedule, guard hours, incidents, PDF exports |
 
-Physical layer: **NTAG NFC stickers + printed QR labels** at checkpoints. A "scan" is
+Physical layer: **NTAG NFC stickers** at checkpoints (QR retired in migration 045). A "scan" is
 GPS-validated (guard must be within ~20 m of the checkpoint's recorded coordinates).
 A checkpoint can be a normal patrol point or a **shift clock-in/out** point — clocking
 in is just a pass scan on a `shift_clock_in` checkpoint.
@@ -330,6 +330,15 @@ en-CA, and listed in `sitemap.xml`. **Adding a page = add it to `pages.js`, `slu
 - **IndexNow:** key file `public/<key>.txt`; after a deploy is live run `npm run indexnow`
   to tell Bing/DuckDuckGo/Yahoo/Copilot every page changed.
 
+**Document pages — DocPage.jsx (prerendered).** `/privacy` (privacy policy) and `/support`
+(help + account deletion). Copy in `src/marketing/docs.jsx`, slugs in `DOC_SLUGS`
+(`slugs.js`); same vercel.json / sw.js sync rule as landing pages. Inside the iOS app they
+render as SPA routes with a plain ← Back bar instead of the marketing header/footer, and the
+sign-in card links to both (Apple wants the policy reachable in-app). **The privacy policy
+was written against the code on 2026-11-16 — any change to what is collected, who can see
+it, or which service processes it must update `docs.jsx` (and the App Store privacy
+answers) in the same change.**
+
 **`/login` — Login.jsx.** Split screen: left navy panel (hero logo, product pitch, three
 feature bullets, gold "PRODUCTIVE SECURITY INC." accent), right form card — EMAIL/PASSWORD
 (`sp-label`+`sp-input`), full-width `sp-btn-primary` **"Sign in to SecurePatrol"**. On auth →
@@ -540,7 +549,7 @@ every 5 s; flush on `online` event, app load, and dashboard mount.
 ## 11. Feature status
 
 ### Live now
-Three portals · QR + NFC + GPS-validated scanning · offline queue · shift clock via
+Three portals · NFC checkpoint taps (GPS logged, never the proof) · offline queue · shift clock via
 clock-in checkpoints · manual adjustments + stat holidays · incident reports w/ attachments
 + email + PDF · Roster (drag-drop scheduling, templates, recurrence, conflicts,
 draft→publish w/ .ics emails) · open-shift claim (race-safe) · shift confirm ·
@@ -550,6 +559,9 @@ accounting CSV) · timesheet sign-offs · client coverage view · per-site opera
 collapsible) · lazy-loaded routes.
 
 ### Built, awaiting a one-time step
+- **Guards read only their own scans** → run `supabase/migrations/052_guards_read_own_scans_only.sql`.
+  The base policy let a guard read every scan (with GPS) at their home site; the privacy
+  policy says other guards can't see your location. Clients/admins unchanged.
 - **Homepage demo leads** → run `supabase/migrations/051_demo_requests.sql` in the SQL editor.
   Until then the form falls back to the visitor's email app. Leads are read in Table Editor →
   `demo_requests` (admin-only RLS). Confirm `hello@kronus.space` actually receives mail.

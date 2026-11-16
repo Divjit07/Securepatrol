@@ -12,6 +12,7 @@
  *   dist/app.html    → the untouched SPA shell (vercel.json rewrites every other
  *                      route here; marked noindex)
  *   dist/<slug>/index.html → one static page per keyword landing page (pages.js)
+ *                      and per document page — privacy, support (docs.jsx)
  *   dist/sitemap.xml
  *
  * The Capacitor build (`npm run build:app`) skips this step, so the native app's
@@ -31,7 +32,8 @@ if (!existsSync(ssrEntry)) {
   process.exit(1)
 }
 
-const { render, renderLanding, PAGES, SITE, structuredData, pageStructuredData } = await import(
+const { render, renderLanding, renderDoc, PAGES, DOC_PAGES, SITE, structuredData, pageStructuredData, docStructuredData } =
+  await import(
   pathToFileURL(ssrEntry).href
 )
 
@@ -175,6 +177,23 @@ for (const page of PAGES) {
   written.push({ path: `/${page.slug}`, bytes: html.length, priority: '0.9' })
 }
 
+// Document pages (privacy policy, support) at /<slug>.
+for (const doc of DOC_PAGES) {
+  const html = pageHtml({
+    url: `${SITE.url}/${doc.slug}`,
+    title: doc.title,
+    description: doc.description,
+    ogTitle: doc.title.replace(' | Kronus', ' — Kronus'),
+    ogDescription: doc.description,
+    jsonLd: docStructuredData(doc),
+    body: clean(renderDoc(doc.slug)),
+    hop: false,
+  })
+  mkdirSync(resolve(dist, doc.slug), { recursive: true })
+  writeFileSync(resolve(dist, doc.slug, 'index.html'), html)
+  written.push({ path: `/${doc.slug}`, bytes: html.length, priority: '0.3', changefreq: 'monthly' })
+}
+
 // ---- Sitemap ---------------------------------------------------------------
 const today = new Date().toISOString().slice(0, 10)
 writeFileSync(
@@ -184,7 +203,7 @@ writeFileSync(
 ${written
   .map(
     (w) =>
-      `  <url><loc>${SITE.url}${w.path === '/' ? '/' : w.path}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>${w.priority}</priority></url>`,
+      `  <url><loc>${SITE.url}${w.path === '/' ? '/' : w.path}</loc><lastmod>${today}</lastmod><changefreq>${w.changefreq || 'weekly'}</changefreq><priority>${w.priority}</priority></url>`,
   )
   .join('\n')}
 </urlset>

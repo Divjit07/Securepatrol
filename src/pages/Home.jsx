@@ -40,7 +40,6 @@ import {
   Nfc,
   Pause,
   Play,
-  QrCode,
   RotateCcw,
   ScanLine,
   Store,

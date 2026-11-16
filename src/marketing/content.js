@@ -83,13 +83,13 @@ export const DEMO_SITE = {
   guard: 'Marcus R.',
   checkpoints: [
     { name: 'Main entrance', floor: 'Ground', method: 'NFC' },
-    { name: 'Parkade P2', floor: 'Basement', method: 'QR' },
+    { name: 'Parkade P2', floor: 'Basement', method: 'NFC' },
     { name: 'East stairwell', floor: '4th floor', method: 'NFC' },
     { name: 'Mail room', floor: 'Ground', method: 'NFC' },
-    { name: 'Loading dock', floor: 'Ground', method: 'QR' },
+    { name: 'Loading dock', floor: 'Ground', method: 'NFC' },
     { name: 'West stairwell', floor: '8th floor', method: 'NFC' },
     { name: 'Gym & pool', floor: '2nd floor', method: 'NFC' },
-    { name: 'Rooftop door', floor: 'Roof', method: 'QR' },
+    { name: 'Rooftop door', floor: 'Roof', method: 'NFC' },
     { name: 'Mechanical room', floor: 'Penthouse', method: 'NFC' },
   ],
   startMinutes: 22 * 60 + 14,
@@ -146,7 +146,7 @@ export const ASKS = {
       rows: [
         ['02:58', 'Parkade P2 · Pillar A', 'NFC'],
         ['03:04', 'Parkade P2 · Pillar C', 'NFC'],
-        ['03:11', 'Ramp to P3', 'QR'],
+        ['03:11', 'Ramp to P3', 'NFC'],
       ],
       note: 'Also in your portal under Patrols.',
     },
@@ -221,7 +221,7 @@ export const STEPS = {
   intro: 'Three steps, no IT team. Try them yourself: put up the tags, walk the round, send the proof.',
   // Checkpoint spots on the building cutaway, as % of its 420×440 drawing.
   spots: [
-    { id: 'roof', name: 'Rooftop door', floor: 'Roof', method: 'QR', x: 73.6, y: 10 },
+    { id: 'roof', name: 'Rooftop door', floor: 'Roof', method: 'NFC', x: 73.6, y: 10 },
     { id: 'stairs', name: 'East stairwell', floor: '8th floor', method: 'NFC', x: 77.4, y: 24 },
     { id: 'lobby', name: 'Lobby desk', floor: 'Ground', method: 'NFC', x: 40.5, y: 67 },
     { id: 'p2', name: 'Parkade P2', floor: 'Basement', method: 'NFC', x: 61.9, y: 83 },
@@ -231,7 +231,7 @@ export const STEPS = {
   items: [
     {
       title: 'Put up checkpoint tags',
-      body: 'Print QR codes from Kronus or stick on NFC tags at the doors, stairwells, parkades and rooftops you protect.',
+      body: 'Stick NFC tags at the doors, stairwells, parkades and rooftops you protect.',
     },
     {
       title: 'Guards scan as they patrol',
@@ -322,11 +322,11 @@ export const GPS = {
   stops: [
     { t: '22:02', site: 'lv', label: 'Clock in · front gate', x: 100, y: 240, kind: 'clock' },
     { t: '22:31', site: 'lv', label: 'Parking lot', x: 140, y: 290, method: 'NFC' },
-    { t: '23:05', site: 'lv', label: 'Rear doors', x: 150, y: 236, method: 'QR' },
+    { t: '23:05', site: 'lv', label: 'Rear doors', x: 150, y: 236, method: 'NFC' },
     { t: '23:48', site: 'kw', label: 'Lobby', x: 286, y: 190, method: 'NFC' },
     { t: '00:20', site: 'kw', label: 'Parkade P1', x: 318, y: 162, method: 'NFC' },
     { t: '01:16', site: 'bay', label: 'Main entrance', x: 490, y: 128, method: 'NFC' },
-    { t: '01:44', site: 'bay', label: 'Loading dock', x: 530, y: 96, method: 'QR' },
+    { t: '01:44', site: 'bay', label: 'Loading dock', x: 530, y: 96, method: 'NFC' },
     { t: '02:39', site: 'kw', label: 'Rooftop door', x: 306, y: 196, method: 'NFC' },
     { t: '03:58', site: 'lv', label: 'Bike room', x: 108, y: 296, method: 'NFC' },
     { t: '05:56', site: 'lv', label: 'Clock out · side gate', x: 80, y: 268, kind: 'clock' },
@@ -375,7 +375,7 @@ export const PLANS = [
     annualTotal: '959.90',
     saving: '240',
     features: [
-      'Guard tour app (NFC and QR scanning)',
+      'Guard tour app with NFC checkpoints',
       'GPS-checked clock-in and clock-out',
       'Client portal with live patrol history',
       'Monthly patrol report as a PDF',
@@ -432,11 +432,11 @@ export const PRICING = {
 export const FAQS = [
   {
     q: 'How long does it take to get started?',
-    a: 'Most companies are scanning the same day. Add a site, print QR checkpoint labels from Kronus, put them up and add your guards. You can swap the QR labels for NFC tags later. We walk you through it on the demo call.',
+    a: 'Setting up a site takes minutes: add the site, add your guards and put an NFC tag at each checkpoint. Need tags? Order them from the Kronus shop. We walk you through it on the demo call.',
   },
   {
     q: 'Is it hard for guards to learn?',
-    a: 'No. The guard app has two big buttons: scan a checkpoint and report an incident. Most guards get it in a couple of minutes, and it runs on the phone they already have — iPhone or Android.',
+    a: 'No. The guard app has two big buttons: scan a checkpoint and report an incident. Most guards get it in a couple of minutes. Clock-in, schedules and incident reports work on iPhone and Android; tapping NFC checkpoints needs an Android phone for now.',
   },
   {
     q: 'Does Kronus have GPS tracking?',
@@ -524,7 +524,7 @@ export function structuredData() {
       url: `${SITE.url}/#pricing`,
     })),
     featureList: [
-      'Guard tour app with NFC and QR checkpoint scanning',
+      'Guard tour app with NFC checkpoint scanning',
       'GPS tracking: geofenced clock-in and clock-out, live guard map with breadcrumb trails',
       'Smart alerts for late guards, no-shows and missed patrols',
       'Client portal with live patrol history',

@@ -1049,6 +1049,16 @@
     color: var(--auth-lime);
   }
 
+  .kratos-auth-legal {
+    @apply mt-4 flex items-center justify-center gap-2 text-xs;
+    color: var(--auth-ink-3);
+  }
+
+  .kratos-auth-legal-link {
+    @apply inline-flex min-h-[44px] items-center px-1 underline-offset-2 transition hover:underline;
+    color: var(--auth-ink-2, var(--auth-ink-3));
+  }
+
   .kratos-auth-link:hover {
     filter: brightness(1.12);
   }

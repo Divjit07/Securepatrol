@@ -25,7 +25,6 @@ import {
   Nfc,
   Pause,
   Play,
-  QrCode,
   RotateCcw,
   ScanLine,
   Store,
@@ -61,27 +60,6 @@ export const ICONS = { Building2, Car, CircleParking, HardHat, Hospital, House, 
 
 export const pad = (n) => String(n).padStart(2, '0')
 export const clock = (mins) => `${pad(Math.floor(mins / 60) % 24)}:${pad(mins % 60)}`
-
-/** Deterministic fake QR code (21×21 with finder squares) as one SVG path. */
-export function QrMark({ seed = 1, className = '' }) {
-  let s = seed * 9301 + 49297
-  const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280
-  const finder = (x, y) => x < 7 && y < 7
-  let d = ''
-  for (let y = 0; y < 21; y++) {
-    for (let x = 0; x < 21; x++) {
-      const inF = finder(x, y) || finder(20 - x, y) || finder(x, 20 - y)
-      if (inF) continue
-      if (rnd() > 0.52) d += `M${x} ${y}h1v1h-1z`
-    }
-  }
-  const sq = (x, y) => `M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5zM${x + 2} ${y + 2}h3v3h-3z`
-  return (
-    <svg viewBox="0 0 21 21" className={className} aria-hidden="true" shapeRendering="crispEdges">
-      <path d={d + sq(0, 0) + sq(14, 0) + sq(0, 14)} fillRule="evenodd" fill="currentColor" />
-    </svg>
-  )
-}
 
 export function Brand({ dark = false }) {
   return (
@@ -320,7 +298,7 @@ export function GuardTourSim() {
             aria-label={`Checkpoint: ${s.name}`}
           >
             <span className="mk-spot-tag">
-              {s.method === 'QR' ? <QrCode aria-hidden="true" /> : <Nfc aria-hidden="true" />}
+              <Nfc aria-hidden="true" />
             </span>
             <span className="mk-spot-label">{s.name}</span>
           </button>
@@ -346,7 +324,7 @@ export function GuardTourSim() {
             {spots.map((s, i) => (
               <button key={s.id} type="button" className="mk-tray-tag" data-tray={s.id}>
                 <span className="mk-tray-chip" aria-hidden="true">
-                  {s.method === 'QR' ? <QrMark seed={i + 3} className="mk-tray-qr" /> : <Nfc />}
+                  <Nfc />
                 </span>
                 <span>
                   <strong>{s.name}</strong>
@@ -862,7 +840,7 @@ export function ClientAsks() {
   )
 }
 
-export function SiteHeader({ base = '' }) {
+export function SiteHeader({ base = '', demoHref = '#demo' }) {
   return (
     <>
       {/* ================= HEADER ======================================== */}
@@ -880,7 +858,7 @@ export function SiteHeader({ base = '' }) {
             <a href="/login" className="mk-signin">
               Sign in
             </a>
-            <a href="#demo" className="mk-btn mk-btn--ink mk-btn--sm">
+            <a href={demoHref} className="mk-btn mk-btn--ink mk-btn--sm">
               Book a demo
             </a>
             <details className="mk-menu" data-mk-menu>
@@ -1160,7 +1138,7 @@ export function DemoSection() {
   )
 }
 
-export function SiteFooter({ base = '' }) {
+export function SiteFooter({ base = '', demoHref = '#demo' }) {
   return (
     <>
       {/* ================= FOOTER ========================================= */}
@@ -1192,10 +1170,16 @@ export function SiteFooter({ base = '' }) {
                   <a href={`${base}#pricing`}>Pricing</a>
                 </li>
                 <li>
-                  <a href="#demo">Book a demo</a>
+                  <a href={demoHref}>Book a demo</a>
                 </li>
                 <li>
                   <a href="/shop">Shop tags and gear</a>
+                </li>
+                <li>
+                  <a href="/support">Help and support</a>
+                </li>
+                <li>
+                  <a href="/privacy">Privacy policy</a>
                 </li>
                 <li>
                   <a href={`mailto:${SITE.email}`}>{SITE.email}</a>

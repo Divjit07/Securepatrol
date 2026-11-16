@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { isIOS, supportsWebNfc } from '../lib/device.js'
+import { isNativeShell } from '../lib/native.js'
 import { useNavigate } from 'react-router-dom'
 import { Loader2, MapPin, Clock } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -58,9 +59,11 @@ export default function ScanScreen() {
         <div className="mb-4 rounded-xl border border-accent-cyan-line/30 bg-accent-cyan/10 px-4 py-3 text-sm text-ink">
           {isIOS() ? (
             <>
-              <strong className="text-accent-cyan-line">iPhone:</strong> Apple doesn’t allow NFC
-              scanning in web apps yet — checkpoint taps need an Android phone until the native app
-              ships. You can still{' '}
+              <strong className="text-accent-cyan-line">iPhone:</strong>{' '}
+              {isNativeShell()
+                ? 'Checkpoint taps on iPhone are coming in an app update. Until then, tap checkpoints with an Android phone.'
+                : 'Apple doesn’t allow NFC scanning in web pages, so checkpoint taps need an Android phone for now.'}{' '}
+              You can still{' '}
               <Link to="/guard" className="font-semibold text-accent-cyan-line underline underline-offset-2">
                 clock in from your dashboard
               </Link>
