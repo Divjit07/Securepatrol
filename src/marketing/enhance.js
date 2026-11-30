@@ -8,7 +8,7 @@
  * form falls back to email. Motion stops under prefers-reduced-motion, when a
  * demo is off screen, and when the tab is hidden.
  */
-import { DEMO, DEMO_SITE, GPS, NIGHT, PATROL, SITE, STEPS } from './content.js'
+import { DEMO, DEMO_SITE, FILM, GPS, NIGHT, PATROL, SITE, STEPS } from './content.js'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -59,11 +59,35 @@ export function enhance(root) {
 /* ---------- Product film: muted autoplay while on screen ------------------ */
 function film(root, on, observe, reduce) {
   const v = root.querySelector('[data-mk-film]')
-  if (!v || reduce) return // reduced motion: poster + controls, plays only when asked
+  if (!v) return
   v.muted = true // React sets `muted` as a property only; make sure before autoplay
   let seen = false
   let userPaused = false
   let ours = false
+
+  // Sound button: one tap unmutes and plays (a tap is the gesture browsers require for sound).
+  const btn = root.querySelector('[data-mk-film-sound]')
+  const label = btn?.querySelector('[data-mk-film-sound-label]')
+  const sync = () => {
+    if (!btn) return
+    btn.dataset.on = String(!v.muted)
+    label.textContent = v.muted ? FILM.soundOn : FILM.soundOff
+  }
+  if (btn) {
+    btn.hidden = false
+    on(btn, 'click', () => {
+      v.muted = !v.muted
+      if (!v.muted && v.paused) {
+        userPaused = false
+        v.play().catch(() => {})
+      }
+      sync()
+    })
+    on(v, 'volumechange', sync) // keeps the button right when the native mute control is used
+    sync()
+  }
+
+  if (reduce) return // reduced motion: poster + controls, plays only when asked
   const play = () => !userPaused && v.play().catch(() => {}) // autoplay may be refused; controls remain
   const pause = () => {
     if (!v.paused) {

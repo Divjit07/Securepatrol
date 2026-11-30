@@ -45,6 +45,8 @@ import {
   Store,
   TriangleAlert,
   Warehouse,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react'
 import {
@@ -122,7 +124,8 @@ export default function Home() {
             </h1>
           </div>
 
-          {/* Plays muted while on screen (enhance.js); poster + controls without JS or under reduced motion. */}
+          {/* Plays muted while on screen (enhance.js); poster + controls without JS or under reduced motion.
+              The sound button stays hidden until enhance.js wires it up. */}
           <div className="mk-wrap">
             <div className="mk-film-frame">
               <video
@@ -138,7 +141,13 @@ export default function Home() {
               >
                 <source src={FILM.src4k} type='video/mp4; codecs="av01.0.13M.08"' media="(min-width: 1280px)" />
                 <source src={FILM.src} type="video/mp4" />
+                <track kind="captions" src={FILM.captions} srcLang="en" label="English" />
               </video>
+              <button type="button" className="mk-film-sound" data-mk-film-sound data-on="false" hidden>
+                <Volume2 className="mk-film-sound-off" aria-hidden="true" />
+                <VolumeX className="mk-film-sound-on" aria-hidden="true" />
+                <span data-mk-film-sound-label>{FILM.soundOn}</span>
+              </button>
             </div>
           </div>
 
