@@ -1045,6 +1045,34 @@
   display: block;
 }
 
+/* Product film: the 73-second promo, framed as a device on the paper ground. */
+.mk-film {
+  padding: 40px 0 48px;
+}
+@media (min-width: 1024px) {
+  .mk-film {
+    padding: 56px 0 72px;
+  }
+}
+.mk-film-frame {
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  background: var(--night);
+  box-shadow: var(--device);
+}
+@media (min-width: 768px) {
+  .mk-film-frame {
+    border-radius: 22px;
+  }
+}
+.mk-film-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 /* Module strip: every product word, one tap from where it's shown. */
 .mk-modules {
   display: flex;

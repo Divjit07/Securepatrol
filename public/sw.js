@@ -53,6 +53,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return // Supabase/fonts: hands off
+  // Video/audio stream in byte ranges (206s can't be cached); let the browser fetch them itself.
+  if (request.destination === 'video' || request.destination === 'audio' || request.headers.has('range')) return
 
   // Immutable hashed bundles — serve from cache, fill on first fetch.
   if (url.pathname.startsWith('/assets/')) {

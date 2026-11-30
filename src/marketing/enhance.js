@@ -41,6 +41,7 @@ export function enhance(root) {
 
   header(root, on, observe)
   liveShift(root, on, observe, off, reduce)
+  film(root, on, observe, reduce)
   beforeAfter(root, on, observe, off, reduce)
   guardTourSim(root, on, off)
   nightStory(root, on, off, reduce)
@@ -53,6 +54,30 @@ export function enhance(root) {
   demoForm(root, on)
 
   return () => off.forEach((fn) => fn())
+}
+
+/* ---------- Product film: muted autoplay while on screen ------------------ */
+function film(root, on, observe, reduce) {
+  const v = root.querySelector('[data-mk-film]')
+  if (!v || reduce) return // reduced motion: poster + controls, plays only when asked
+  v.muted = true // React sets `muted` as a property only; make sure before autoplay
+  let seen = false
+  let userPaused = false
+  let ours = false
+  const play = () => !userPaused && v.play().catch(() => {}) // autoplay may be refused; controls remain
+  const pause = () => {
+    if (!v.paused) {
+      ours = true
+      v.pause()
+    }
+  }
+  on(v, 'pause', () => {
+    if (!ours) userPaused = true // a pause from the controls sticks until they press play
+    ours = false
+  })
+  on(v, 'play', () => (userPaused = false))
+  observe(v, (e) => ((seen = e.isIntersecting) && !document.hidden ? play() : pause()), { threshold: 0.35 })
+  on(document, 'visibilitychange', () => (document.hidden || !seen ? pause() : play()))
 }
 
 /* ---------- Header, nav position, mobile menu ----------------------------- */

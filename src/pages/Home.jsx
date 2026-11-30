@@ -8,7 +8,7 @@
  * device frames; lime as the live signal and as a highlighter on the promise;
  * one dark olive band to close. Archivo display, DM Sans body, hairline rules,
  * soft offset shadows on devices only.
- * STORY: see proof happen live → recognise the old way → tap through how it
+ * STORY: see proof happen live → watch the 73-second film → recognise the old way → tap through how it
  * works → tour each role → replay a GPS patrol → price the saving → book.
  * FIRST VIEWPORT: left, the promise + "Book a free demo"; right, the live
  * shift — guard phone scanning, client portal filling, a late alert resolving.
@@ -71,6 +71,7 @@ import {
   DEMO,
   DEMO_SITE,
   FAQS,
+  FILM,
   FOOTER,
   GPS,
   HERO,
@@ -150,6 +151,29 @@ export default function Home() {
                 </a>
               ))}
             </nav>
+          </div>
+        </section>
+
+        {/* ================= PRODUCT FILM ================================= */}
+        {/* Plays muted while on screen (enhance.js); poster + controls without JS or under reduced motion. */}
+        <section className="mk-film" aria-label="Product film">
+          <div className="mk-wrap">
+            <div className="mk-film-frame">
+              <video
+                className="mk-film-video"
+                data-mk-film
+                controls
+                muted
+                loop
+                playsInline
+                preload="none"
+                poster={FILM.poster}
+                aria-label={FILM.label}
+              >
+                <source src={FILM.src4k} type='video/mp4; codecs="av01.0.13M.08"' media="(min-width: 1280px)" />
+                <source src={FILM.src} type="video/mp4" />
+              </video>
+            </div>
           </div>
         </section>
 
