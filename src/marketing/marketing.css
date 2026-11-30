@@ -463,7 +463,7 @@
 }
 @media (min-width: 1024px) {
   .mk-hero {
-    padding-top: 72px;
+    padding-top: 48px;
   }
 }
 .mk-hero-grid {
@@ -1045,13 +1045,17 @@
   display: block;
 }
 
-/* Product film: the 73-second promo, framed as a device on the paper ground. */
-.mk-film {
-  padding: 40px 0 48px;
+/* Hero head + product film: the promise centred, the 73-second promo right under it. */
+.mk-hero-head {
+  margin-bottom: 32px;
+  text-align: center;
+}
+.mk-hero .mk-hero-grid {
+  margin-top: 56px;
 }
 @media (min-width: 1024px) {
-  .mk-film {
-    padding: 56px 0 72px;
+  .mk-hero .mk-hero-grid {
+    margin-top: 80px;
   }
 }
 .mk-film-frame {
