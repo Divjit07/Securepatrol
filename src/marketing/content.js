@@ -57,12 +57,13 @@ export const HERO = {
   assurances: ['Free 7-day trial', 'No credit card', 'Set up the same day'],
 }
 
-/** The product film under the hero. 4K AV1 for wide screens that can decode it; 1080p H.264 everywhere else. */
+/** The product film in the hero (v2). 4K AV1 for wide screens that can decode it; 1080p H.264 everywhere else.
+ *  New files get new names, so browsers never serve a cached older cut. */
 export const FILM = {
   label: 'Kronus in 73 seconds: patrols proven by a tap, live alerts, rosters, payroll and the client portal. Sample data, music only.',
-  poster: '/video/kronus-promo-poster.jpg',
-  src4k: '/video/kronus-promo-2160.av1.mp4',
-  src: '/video/kronus-promo-1080.mp4',
+  poster: '/video/kronus-promo-v2-poster.jpg',
+  src4k: '/video/kronus-promo-v2-2160.av1.mp4',
+  src: '/video/kronus-promo-v2-1080.mp4',
 }
 
 /** The keyword strip under the hero — each item opens its own page. */
