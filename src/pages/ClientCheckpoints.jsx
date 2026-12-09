@@ -35,12 +35,8 @@ export default function ClientCheckpoints() {
     <Layout variant="client">
       <div className="mb-6 flex items-start justify-between gap-4">
         <div className="flex items-start gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[20px] bg-gradient-to-br from-[#ECFAB5] to-[#96EE60] text-[#12290d] shadow-[0_10px_24px_-8px_rgba(150,238,96,0.7)]">
-            <Clock className="h-7 w-7" strokeWidth={2.2} />
-          </span>
           <div className="min-w-0">
-            <p className="deck-eyebrow text-accent-green">Client Portal</p>
-            <h1 className="mt-0.5 font-display text-2xl font-bold tracking-tight sm:text-[2rem]">Shift Clock</h1>
+            <h1 className="font-display text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] sm:text-[32px]">Shift Clock</h1>
             <p className="mt-1 text-sm text-ink-2">
               {site?.name || 'Your site'} — when guards signed in for the selected date
             </p>

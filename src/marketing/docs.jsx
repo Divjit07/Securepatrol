@@ -31,8 +31,8 @@ const PRIVACY = {
   description:
     'How Kronus handles guard, client and company data: what we collect, when location is recorded, who can see it, and how to delete it.',
   h1: 'Privacy policy',
-  updated: 'November 16, 2026',
-  updatedIso: '2026-11-16',
+  updated: 'December 9, 2026',
+  updatedIso: '2026-12-09',
   intro: (
     <p>
       Kronus is security workforce software made in Toronto. This policy covers the kronus.space
@@ -42,7 +42,7 @@ const PRIVACY = {
   ),
   summary: [
     'Kronus is a work app. Your security company creates your account and decides what is recorded.',
-    'Your location is saved only at the moment you clock in or out, tap a checkpoint, or send an incident report. Never in the background.',
+    'Your location is saved when you clock in or out, tap a checkpoint, or send an incident report. Guards on a mobile patrol route also share it every 2 minutes while clocked in with the app open. Never when you are off the clock or the app is closed.',
     'We don’t sell your data, show ads, or use analytics or tracking tools.',
     'To see, fix or delete your data, ask your company’s admin or email us.',
   ],
@@ -83,7 +83,7 @@ const PRIVACY = {
               ],
               [
                 'Location',
-                'Your precise GPS position at the moment you clock in or out, tap a patrol checkpoint, or submit an incident report. See “When location is recorded” below.',
+                'Your precise GPS position at the moment you clock in or out, tap a patrol checkpoint, or submit an incident report, and every 2 minutes during a shift if you are on a mobile patrol route. See “When location is recorded” below.',
               ],
               [
                 'Patrol records',
@@ -119,7 +119,7 @@ const PRIVACY = {
       h: 'When location is recorded',
       body: (
         <>
-          <p>Kronus saves your position at three moments only:</p>
+          <p>Kronus saves your position at these times only:</p>
           <ul>
             <li>
               <strong>Clocking in or out.</strong> It confirms you are at the site. Clocking out
@@ -132,12 +132,19 @@ const PRIVACY = {
             <li>
               <strong>Sending an incident report.</strong> So the office knows where it happened.
             </li>
+            <li>
+              <strong>Driving a mobile patrol route.</strong> Only if your company assigns you to a
+              route: while you are clocked in and the Kronus app is open on screen, your position
+              is saved every 2 minutes so the office can see you on the route map. The app shows
+              “Live GPS on” while this happens. It stops when you clock out or close the app.
+            </li>
           </ul>
           <p>
             During a shift, while the clock-in screen is open, the app checks your position on your
             phone to show whether you are inside the site boundary. That check stays on your phone
-            and is not saved. Kronus never tracks you in the background or when the app is closed,
-            and there is no continuous trail of where you have been.
+            and is not saved. Kronus never tracks you in the background, when the app is closed or
+            when you are off the clock. Unless you are on a mobile patrol route, there is no
+            continuous trail of where you have been.
           </p>
           <p>
             You can turn location off at any time in your phone’s settings (on iPhone: Settings →
@@ -173,11 +180,11 @@ const PRIVACY = {
             rows={[
               [
                 'Your company',
-                'Its admins can see the records for the guards and sites they manage, including pay rates and timesheets.',
+                'Its admins can see the records for the guards and sites they manage, including pay rates, timesheets and the live position of guards on a mobile patrol route.',
               ],
               [
                 'Your company’s client',
-                'The client whose property you guard can see, for their site only: patrol records (time, checkpoint and location of each tap), published shifts, guards’ names and work emails, and incident reports after your company has reviewed them. Clients can’t see pay rates, timesheets or internal alerts.',
+                'The client whose property you guard can see, for their site only: patrol records (time, checkpoint and location of each tap), published shifts, guards’ names and work emails, and incident reports after your company has reviewed them. Clients can’t see pay rates, timesheets, internal alerts or a guard’s live route position.',
               ],
               [
                 'Other guards',
@@ -208,7 +215,7 @@ const PRIVACY = {
             </li>
             <li>
               <strong>Map services</strong> — when an admin uses the live map, map images load from
-              CARTO and OpenStreetMap, and an address typed into the map search is sent to Photon
+              OpenStreetMap, and an address typed into the map search is sent to Photon
               (Komoot) or OpenStreetMap Nominatim to find it.
             </li>
           </ul>

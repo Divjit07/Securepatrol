@@ -1,62 +1,45 @@
-// Client/site stat header — 2026 Apple-Bento. A clean date pill row over a
-// colourful KPI bento (coverage ring + rounds / scans / checkpoints tiles), so
-// the client view reads like the admin Overview. Shared by ClientDashboard,
-// ClientCheckpoints and SiteDashboard — upgrading here lifts all three.
-import { Calendar, Clock, UserCheck, Footprints, ScanLine, MapPin } from 'lucide-react'
-import { KPI_TONES } from '../lib/brandPalette.js'
+// Client/site stat header: a plain date + hours row over four stat cards.
+// Same rule as the admin Overview — colour only where it means something. The
+// on-duty card is the one lit card (lime = live); rounds, scans and checkpoints
+// are calm figures. Shared by ClientDashboard, ClientCheckpoints, SiteDashboard
+// and the guard dashboard — upgrading here lifts all of them.
+import { Calendar, Clock } from 'lucide-react'
 import { AnimatedNumber } from './overview/widgets.jsx'
 import { useReveal } from '../lib/motion.js'
 
-const gInitials = (name) =>
-  (name || '?').split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()
+const CARD = 'flex min-h-[148px] flex-col rounded-2xl border border-[color:var(--hairline)] bg-surface p-5'
 
-/** On-duty guard hero tile (lime) — the clocked-in guard's name in bold. */
-function OnDutyTile({ guard }) {
-  const t = KPI_TONES.lime
-  const first = guard ? guard.name.split(/\s+/)[0] || guard.name : null
+/** On duty — the one lit card: who is on site right now. */
+function OnDutyCard({ guard }) {
   return (
-    <div data-reveal className={`bento-face bento-interactive ${t.bg} flex min-h-[168px] flex-col justify-between`}>
-      <div className="flex items-start justify-between">
-        <p className={`text-[11px] font-bold uppercase tracking-[0.12em] ${t.sub}`}>On duty</p>
-        <UserCheck className={`h-4 w-4 ${t.icon}`} />
-      </div>
+    <div data-reveal className="flex min-h-[148px] flex-col rounded-2xl bg-gradient-to-b from-[#a8f27e] to-[#96ee60] p-5 text-[#0f2a0a]">
+      <p className="text-[13px] font-medium text-[#0f2a0a]/75">On duty</p>
       {guard ? (
-        <div>
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#12290d] text-[11px] font-bold text-[#d6f5b8]">
-              {gInitials(guard.name)}
-            </span>
-            <p className={`min-w-0 flex-1 truncate font-display text-[24px] font-bold uppercase leading-none tracking-tight ${t.ink}`}>
-              {first} <span className="text-base font-semibold normal-case opacity-60">({gInitials(guard.name)})</span>
-            </p>
-          </div>
-          <p className={`mt-3 flex items-center gap-1.5 text-xs font-semibold ${t.sub}`}>
-            <span className="live-dot" style={{ background: '#12290d' }} /> Clocked in {guard.time}
+        <>
+          <p className="mt-2 line-clamp-2 break-words font-display text-[22px] font-medium leading-tight sm:text-[26px]">{guard.name}</p>
+          <p className="mt-auto flex items-center gap-2 pt-4 text-[13px] text-[#0f2a0a]/75">
+            <span className="live-dot" style={{ background: '#0f2a0a' }} aria-hidden="true" />
+            Clocked in {guard.time}
           </p>
-        </div>
+        </>
       ) : (
-        <div>
-          <p className={`font-display text-xl font-bold ${t.ink}`}>No one on duty</p>
-          <p className={`mt-1 text-xs font-medium ${t.sub}`}>Waiting for clock-in</p>
-        </div>
+        <>
+          <p className="mt-2 font-display text-[22px] font-medium leading-tight sm:text-[26px]">No one yet</p>
+          <p className="mt-auto pt-4 text-[13px] text-[#0f2a0a]/75">Waiting for clock-in</p>
+        </>
       )}
     </div>
   )
 }
 
-/** Colourful KPI tile. */
-function StatTile({ tone, icon: Icon, label, value, hint }) {
-  const t = KPI_TONES[tone]
+function StatCard({ label, value, hint }) {
   return (
-    <div data-reveal className={`bento-face bento-interactive ${t.bg} min-h-[150px]`}>
-      <div className="flex items-start justify-between">
-        <p className={`text-[11px] font-bold uppercase tracking-[0.12em] ${t.sub}`}>{label}</p>
-        <Icon className={`h-4 w-4 ${t.icon}`} />
-      </div>
-      <p className={`mt-2 font-display text-5xl font-bold leading-none tabular-nums ${t.ink}`}>
+    <div data-reveal className={CARD}>
+      <p className="text-[13px] font-medium text-ink-2">{label}</p>
+      <p className="mt-2 font-display text-[40px] font-medium leading-none tabular-nums text-ink">
         <AnimatedNumber value={String(value)} />
       </p>
-      {hint && <p className={`absolute inset-x-4 bottom-4 text-[11px] font-medium ${t.sub}`}>{hint}</p>}
+      {hint && <p className="mt-auto pt-4 text-[13px] text-ink-2">{hint}</p>}
     </div>
   )
 }
@@ -78,58 +61,53 @@ export default function ClientShiftBar({ date, setDate, scheduled, stats, hoursL
     stats && (stats.patrolScanCount > 0 || stats.scannedCount > 0 || onDutyGuard),
   )
   const renderStats = showStats && stats && (!scheduled?.isClosed || hoursLabel || hasActivity)
-  const gridRef = useReveal({ deps: [date, coverage, showStats] })
+  const gridRef = useReveal({ y: 8, deps: [date, coverage, showStats] })
+  const closedLabel = scheduled?.isClosed && !hoursLabel
 
   return (
     <>
-      {/* Date + hours pill row */}
-      <div className="dk-card mb-4 flex flex-wrap items-center gap-2 p-2.5">
-        <label className="flex items-center gap-2 rounded-2xl bg-[#D9F0FF] px-3 py-2 ring-1 ring-[#12293b]/10 transition hover:brightness-[0.98] [color-scheme:light]">
-          <Calendar className="h-4 w-4 text-[#12293b]" />
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <label className="flex h-10 items-center gap-2 rounded-lg border border-[color:var(--hairline)] bg-surface px-3 transition-colors focus-within:border-[color:var(--hairline-strong)] hover:border-[color:var(--hairline-strong)]">
+          <Calendar className="h-4 w-4 text-ink-2" strokeWidth={1.75} aria-hidden="true" />
+          <span className="sr-only">Date</span>
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="bg-transparent text-sm font-semibold text-[#12293b] outline-none"
+            className="bg-transparent text-sm font-medium tabular-nums text-ink outline-none"
           />
         </label>
         {label && (
-          <div className={`flex items-center gap-2 rounded-2xl px-3 py-2 text-sm font-semibold ring-1 ${scheduled?.isClosed && !hoursLabel ? 'bg-accent-orange/10 text-accent-orange ring-accent-orange/20' : 'bg-[#ECEEFE] text-[#33375c] ring-[#33375c]/10'}`}>
-            <Clock className="h-4 w-4 shrink-0" />
-            <span>{label}</span>
-          </div>
+          <p className={`flex items-center gap-2 text-sm ${closedLabel ? 'text-warn' : 'text-ink-2'}`}>
+            <Clock className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            {label}
+          </p>
         )}
       </div>
 
-      {scheduled?.isClosed && !hoursLabel && !hasActivity && (
-        <div className="mb-6 rounded-2xl border border-accent-orange/30 bg-accent-orange/10 px-4 py-3 text-sm text-accent-orange">
+      {closedLabel && !hasActivity && (
+        <p className="mb-6 rounded-lg border border-[color:var(--hairline)] bg-surface px-4 py-3 text-sm text-ink-2">
           The building is closed on Sundays. No patrol shift or hours are recorded for this date.
-        </div>
+        </p>
       )}
 
       {renderStats && (
         <div ref={gridRef} className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-          <OnDutyTile guard={onDutyGuard} />
-          <StatTile
-            tone="sky"
-            icon={Footprints}
+          <OnDutyCard guard={onDutyGuard} />
+          <StatCard
             label="Patrol rounds"
             value={stats.rounds}
             hint={`${stats.patrolCheckpointCount} checkpoints per round`}
           />
-          <StatTile
-            tone="lavender"
-            icon={ScanLine}
+          <StatCard
             label="Total scans"
             value={stats.patrolScanCount}
             hint={`${stats.rounds} ${stats.rounds === 1 ? 'round' : 'rounds'} today`}
           />
-          <StatTile
-            tone="moss"
-            icon={MapPin}
+          <StatCard
             label="Checkpoints"
             value={`${stats.scannedCount}/${stats.totalCheckpoints}`}
-            hint="unique hit today"
+            hint="scanned at least once today"
           />
         </div>
       )}

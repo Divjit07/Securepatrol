@@ -83,6 +83,7 @@ const SidebarPreview = import.meta.env.DEV ? lazy(() => import('./pages/dev/Side
 const ClientPreview = import.meta.env.DEV ? lazy(() => import('./pages/dev/ClientPreview.jsx')) : null
 const GuardPreview = import.meta.env.DEV ? lazy(() => import('./pages/dev/GuardPreview.jsx')) : null
 const ReportsPreview = import.meta.env.DEV ? lazy(() => import('./pages/dev/ReportsPreview.jsx')) : null
+const RoutesPreview = import.meta.env.DEV ? lazy(() => import('./pages/dev/RoutesPreview.jsx')) : null
 
 function PageLoader() {
   return (
@@ -409,6 +410,7 @@ export default function App() {
         {ClientPreview && <Route path="/dev/client" element={<ClientPreview />} />}
         {GuardPreview && <Route path="/dev/guard" element={<GuardPreview />} />}
         {ReportsPreview && <Route path="/dev/reports" element={<ReportsPreview />} />}
+        {RoutesPreview && <Route path="/dev/routes" element={<RoutesPreview />} />}
         {AdminPreview && <Route path="/dev/admin" element={<AdminPreview />} />}
         {ApplePreview && <Route path="/dev/apple" element={<ApplePreview />} />}
         {ScalePreview && <Route path="/dev/scale" element={<ScalePreview />} />}
