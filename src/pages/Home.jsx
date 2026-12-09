@@ -117,7 +117,7 @@ export default function Home() {
               {HERO.eyebrow}
             </p>
             <h1 id="hero-title" className="mk-h1">
-              <span className="mk-h1-kicker">{HERO.kicker}</span>
+              <span className="mk-h1-kicker">{HERO.kicker}</span>{' '}
               {HERO.titleA}
               <br />
               <span className="mk-mark">{HERO.titleB}</span>

@@ -21,15 +21,16 @@ import {
   Wallet,
   ScrollText,
   Radio,
+  Map as MapIcon,
+  Briefcase,
+  MessageSquareText,
 } from 'lucide-react'
-import { Sparkles } from 'lucide-react'
 import Logo from './Logo.jsx'
 import { useMemo, useState } from 'react'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { useGuardClockStatus } from '../hooks/useGuardClockStatus.js'
 import SyncIndicator from './SyncIndicator.jsx'
 import ThemeSwitcher from './ThemeSwitcher.jsx'
-import { BRAND } from '../lib/brand.js'
 
 // Exported for the DEV-only /dev/sidebar visual harness.
 export function buildAdminNavGroups({ canApproveScans, canManageShiftClock, isSuperAdmin }) {
@@ -49,7 +50,7 @@ export function buildAdminNavGroups({ canApproveScans, canManageShiftClock, isSu
         { to: '/admin', label: 'Overview', end: true, icon: LayoutDashboard },
         { to: '/admin/ops', label: 'Ops Board', icon: Activity },
         { to: '/admin/roster', label: 'Roster', icon: CalendarDays },
-        { to: '/admin/assistant', label: 'Assistant', icon: Sparkles },
+        { to: '/admin/assistant', label: 'Assistant', icon: MessageSquareText },
         { to: '/admin/athena', label: 'Athena', icon: Radio },
       ],
     },
@@ -57,10 +58,10 @@ export function buildAdminNavGroups({ canApproveScans, canManageShiftClock, isSu
       label: 'Site',
       items: [
         { to: '/admin/sites', label: 'Sites', icon: Building2 },
-        { to: '/admin/map', label: 'Live Map', icon: Radar },
+        { to: '/admin/map', label: 'Live Map', icon: MapIcon },
         { to: '/admin/checkpoints', label: 'Checkpoints', icon: MapPin },
         { to: '/admin/guards', label: 'Guards', icon: ShieldCheck },
-        { to: '/admin/clients', label: 'Clients', icon: Building2 },
+        { to: '/admin/clients', label: 'Clients', icon: Briefcase },
       ],
     },
     {
@@ -120,21 +121,9 @@ function initialsOf(name) {
     .toUpperCase()
 }
 
-/** Icon-tile tints, drawn from the same bento swatches the dashboards use, at
- *  the alpha the dark rail needs. Cycled per item so a long nav still reads as
- *  a set rather than a stripe. */
-const RAIL_TONES = [
-  { tint: 'rgba(217, 240, 255, 0.17)', ink: '#D9F0FF' }, // sky
-  { tint: 'rgba(236, 238, 254, 0.17)', ink: '#ECEEFE' }, // lavender
-  { tint: 'rgba(127, 208, 159, 0.20)', ink: '#8FDCAC' }, // moss
-  { tint: 'rgba(236, 250, 181, 0.17)', ink: '#ECFAB5' }, // meadow
-  { tint: 'rgba(251, 228, 227, 0.17)', ink: '#FBE4E3' }, // blossom
-]
-
 const railLinkClass = ({ isActive }) => `rail-link ${isActive ? 'rail-link-active' : ''}`
 
 export function SidebarNav({ groups, onNavigate }) {
-  let seq = 0
   return (
     <nav className="rail-scroll flex-1 overflow-y-auto px-3 pb-2">
       {groups.map((group) => (
@@ -143,30 +132,10 @@ export function SidebarNav({ groups, onNavigate }) {
           <div className="space-y-0.5">
             {group.items.map((link) => {
               const Icon = link.icon
-              const tone = RAIL_TONES[seq++ % RAIL_TONES.length]
               return (
-                <NavLink
-                  key={link.to}
-                  to={link.to}
-                  end={link.end}
-                  className={railLinkClass}
-                  onClick={onNavigate}
-                >
-                  {({ isActive }) => (
-                    <>
-                      <span
-                        className="rail-tile"
-                        style={
-                          isActive
-                            ? { background: '#96EE60', color: '#12290d' }
-                            : { background: tone.tint, color: tone.ink }
-                        }
-                      >
-                        <Icon className="h-[18px] w-[18px]" strokeWidth={2} />
-                      </span>
-                      <span className="min-w-0 flex-1 truncate">{link.label}</span>
-                    </>
-                  )}
+                <NavLink key={link.to} to={link.to} end={link.end} className={railLinkClass} onClick={onNavigate}>
+                  <Icon className="rail-icon" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate">{link.label}</span>
                 </NavLink>
               )
             })}
@@ -174,6 +143,44 @@ export function SidebarNav({ groups, onNavigate }) {
         </div>
       ))}
     </nav>
+  )
+}
+
+/** Brand row at the top of the rail — shared with the /dev/sidebar harness. */
+export function RailHead({ onCollapse }) {
+  return (
+    <div className="app-rail-head">
+      <Logo size="sm" variant="light" />
+      {onCollapse && (
+        <button
+          type="button"
+          onClick={onCollapse}
+          className="rail-icon-btn ml-auto hidden lg:flex"
+          aria-label="Collapse sidebar"
+          title="Collapse sidebar"
+        >
+          <PanelLeft className="h-4 w-4" strokeWidth={1.75} />
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Signed-in person at the foot of the rail. */
+export function RailUser({ name, roleLabel, onSignOut }) {
+  return (
+    <div className="mt-2 flex items-center gap-3 px-2 py-1">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-xs font-medium text-[color:var(--rail-ink-2)]">
+        {initialsOf(name)}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-[color:var(--rail-ink)]">{name || '—'}</p>
+        <p className="text-xs text-[color:var(--rail-ink-3)]">{roleLabel}</p>
+      </div>
+      <button type="button" onClick={onSignOut} className="rail-icon-btn" aria-label="Sign out" title="Sign out">
+        <LogOut className="h-[18px] w-[18px]" strokeWidth={1.75} />
+      </button>
+    </div>
   )
 }
 
@@ -211,26 +218,7 @@ function SidebarLayout({ children, groups, roleLabel, homeTo }) {
 
   const sidebarInner = (
     <>
-      <div className="app-rail-head">
-        <Logo size="sm" showText={false} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-display text-[1.05rem] font-bold tracking-tight text-white">
-            {BRAND.name}
-          </p>
-          <p className="truncate text-[9px] font-bold uppercase tracking-[0.12em] text-accent-orange">
-            Workforce platform
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={toggleCollapsed}
-          className="hidden shrink-0 rounded-xl p-2 text-[#8d9785] transition hover:bg-white/10 hover:text-white lg:block"
-          aria-label="Collapse sidebar"
-          title="Collapse sidebar"
-        >
-          <PanelLeft className="h-4 w-4" />
-        </button>
-      </div>
+      <RailHead onCollapse={toggleCollapsed} />
 
       <SidebarNav groups={groups} onNavigate={() => setMenuOpen(false)} />
 
@@ -239,25 +227,7 @@ function SidebarLayout({ children, groups, roleLabel, homeTo }) {
         <div className="px-1 py-1">
           <SyncIndicator />
         </div>
-        <div className="mt-1 flex items-center gap-3 rounded-2xl px-1.5 py-1.5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-orange/20 text-xs font-bold text-accent-orange">
-            {initialsOf(profile?.name)}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-white">{profile?.name || '—'}</p>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8d9785]">
-              {roleLabel}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#8d9785] transition hover:bg-white/10 hover:text-white"
-            aria-label="Sign out"
-          >
-            <LogOut className="h-[18px] w-[18px]" />
-          </button>
-        </div>
+        <RailUser name={profile?.name} roleLabel={roleLabel} onSignOut={handleSignOut} />
       </div>
     </>
   )
@@ -278,7 +248,7 @@ function SidebarLayout({ children, groups, roleLabel, homeTo }) {
         <button
           type="button"
           onClick={toggleCollapsed}
-          className="fixed left-4 top-4 z-40 hidden rounded-lg border border-white/10 bg-surface p-2 text-ink-2 transition hover:bg-white/10 hover:text-ink lg:block"
+          className="fixed left-4 top-4 z-40 hidden rounded-lg border border-[color:var(--hairline)] bg-surface p-2 text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink lg:block"
           aria-label="Open sidebar"
           title="Open sidebar"
         >
@@ -291,16 +261,13 @@ function SidebarLayout({ children, groups, roleLabel, homeTo }) {
         <button
           type="button"
           onClick={() => setMenuOpen(true)}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#a9b2a0] transition hover:bg-white/10 hover:text-white"
+          className="rail-icon-btn h-11 w-11"
           aria-label="Menu"
         >
-          <Menu className="h-[22px] w-[22px]" />
+          <Menu className="h-[22px] w-[22px]" strokeWidth={1.75} />
         </button>
-        <Link to={homeTo} className="flex min-w-0 items-center gap-2.5">
-          <Logo size="sm" showText={false} />
-          <span className="truncate font-display text-[1.05rem] font-bold tracking-tight text-white">
-            {BRAND.name}
-          </span>
+        <Link to={homeTo} className="flex min-w-0 items-center">
+          <Logo size="sm" variant="light" />
         </Link>
         <div className="ml-auto pr-1">
           <SyncIndicator />
@@ -318,7 +285,7 @@ function SidebarLayout({ children, groups, roleLabel, homeTo }) {
             <button
               type="button"
               onClick={() => setMenuOpen(false)}
-              className="absolute right-2 top-[max(0.75rem,env(safe-area-inset-top))] z-10 flex h-11 w-11 items-center justify-center rounded-xl text-[#8d9785] transition hover:bg-white/10 hover:text-white"
+              className="rail-icon-btn absolute right-2 top-[max(0.75rem,env(safe-area-inset-top))] z-10 h-11 w-11"
               aria-label="Close menu"
             >
               <X className="h-5 w-5" />
@@ -379,7 +346,7 @@ function GuardLayout({ children }) {
       <header className="app-header sticky top-0 z-40">
         <div className="mx-auto flex max-w-[1440px] items-center gap-3 px-4 py-2.5 sm:gap-4 sm:px-6">
           <Link to="/guard" className="shrink-0">
-            <Logo size="lg" showText variant="light" framed />
+            <Logo size="md" />
           </Link>
 
           <nav className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 md:flex">

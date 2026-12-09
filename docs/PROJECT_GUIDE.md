@@ -559,6 +559,21 @@ accounting CSV) · timesheet sign-offs · client coverage view · per-site opera
 collapsible) · lazy-loaded routes.
 
 ### Built, awaiting a one-time step
+- **Mobile patrol routes + live GPS (2026-12-09)** → run `supabase/migrations/053_mobile_patrol.sql`.
+  `/admin/map` gains a **Patrol routes** card (`src/components/map/RoutePanel.jsx`): build an
+  ordered route of owned sites (dropdown or click a site label), "Best order" (nearest-neighbour +
+  2-opt, `src/lib/map/routeMath.js`, self-check `node scripts/check-route-math.mjs`), distance and
+  a drive estimate (straight line × 1.3 at 35 km/h), assign a guard; stops tick off from that
+  guard's pass scans at each site today. The guard sees "Your route" (`GuardRouteCard`) with
+  directions links; while clocked in **with the app open** the guard app pings `guard_pings`
+  every 2 min (`useRoutePings`) and the map draws it as live trail/last position. Only route
+  guards are pinged; clients never see pings; route guards may tap checkpoints at every route
+  stop while they hold a published shift. Privacy policy (`docs.jsx`) updated to match — **App
+  Store privacy answers must say location is collected during a shift for route guards.**
+  Background tracking = native Capacitor plugin, not built. Dev harness: `/dev/routes`.
+- **Map tiles:** CARTO's free basemaps return an "API key required" tile for every request
+  (seen 2026-12-09) — the Live Map now uses OpenStreetMap tiles darkened in CSS
+  (`src/lib/map/tiles.js`, `.kr-dark-tiles`). Move to a keyed provider if traffic grows.
 - **Guards read only their own scans** → run `supabase/migrations/052_guards_read_own_scans_only.sql`.
   The base policy let a guard read every scan (with GPS) at their home site; the privacy
   policy says other guards can't see your location. Clients/admins unchanged.

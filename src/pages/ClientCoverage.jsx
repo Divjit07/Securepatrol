@@ -58,12 +58,8 @@ export default function ClientCoverage() {
     <Layout variant="client">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[20px] bg-gradient-to-br from-[#EDF8FF] to-[#D9F0FF] text-[#12293b] shadow-[0_10px_24px_-8px_rgba(150,200,240,0.8)]">
-            <CalendarDays className="h-7 w-7" strokeWidth={2.2} />
-          </span>
           <div className="min-w-0">
-            <p className="deck-eyebrow text-accent-cyan-line">Client Portal · Coverage</p>
-            <h1 className="mt-0.5 font-display text-2xl font-bold tracking-tight sm:text-[2rem]">Coverage</h1>
+            <h1 className="font-display text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] sm:text-[32px]">Coverage</h1>
             <p className="mt-1 text-sm text-ink-2">
               <span className="font-semibold text-ink">{shifts.length}</span> shift{shifts.length === 1 ? '' : 's'} scheduled this week, straight from the published roster.
             </p>

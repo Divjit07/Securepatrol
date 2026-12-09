@@ -30,6 +30,7 @@
   --color-accent-cyan-line: #7fd09f; /* soft green — strokes */
   --color-accent-green: #7fd09f;
   --color-accent-red: #ef4444;
+  --color-warn: #f5a524; /* running late — amber, darkened in Day for contrast */
 
   /* Brand palette swatches (menu + KPI + roster) */
   --color-brand-lime: #96ee60;
@@ -121,6 +122,8 @@
   --color-accent-cyan: #d4ebf7;
   --color-accent-cyan-line: #16a34a;
   --color-accent-green: #16a34a;
+  --color-accent-red: #dc2626;
+  --color-warn: #b45309;
   --hairline: color-mix(in srgb, #0a0a0a 10%, transparent);
   --hairline-strong: color-mix(in srgb, #0a0a0a 16%, transparent);
   --fill-subtle: color-mix(in srgb, #0a0a0a 4%, transparent);
@@ -247,40 +250,51 @@
   }
 
   /* ---- Command rail (admin + client shell) ----
-     The rail holds Dark Ops in BOTH themes. Dark is the operator's side of the
-     record, so the navigation reads as the instrument and the page reads as the
-     work — and against the light `day` page the mark, the lime signal and the
-     active row all land at a glance. Values come from the marketing surface's
-     olive family so app chrome and homepage stay one world. */
+     The rail holds Dark Ops in BOTH themes: the navigation reads as the
+     instrument and the page reads as the work. Graphite, not tinted — colour is
+     kept for the brand rider and the one lime row you are on. */
   .app-rail {
-    --rail-ground: #171c11;
-    --rail-void: #0f1209;
-    --rail-raise: rgba(255, 255, 255, 0.055);
-    --rail-raise-strong: rgba(255, 255, 255, 0.11);
-    --rail-ink: #f4f6f1;
-    --rail-ink-2: #a9b2a0;
-    --rail-ink-3: #8d9785;
-    --rail-edge: rgba(150, 238, 96, 0.16);
-    background: linear-gradient(180deg, var(--rail-ground) 0%, var(--rail-void) 100%);
+    --rail-ground: #0f0f10;
+    --rail-raise: rgba(255, 255, 255, 0.05);
+    --rail-raise-strong: rgba(255, 255, 255, 0.08);
+    --rail-ink: #ededed;
+    --rail-ink-2: #a1a1a6;
+    --rail-ink-3: #85858b;
+    --rail-edge: rgba(255, 255, 255, 0.07);
+    --rail-signal: #96ee60;
+    /* Re-dark the theme tokens inside the rail, so shared controls (theme
+       picker, sync pill) read on graphite even when the page is in Day. */
+    color-scheme: dark;
+    --color-ink: var(--rail-ink);
+    --color-ink-2: var(--rail-ink-2);
+    --color-ink-3: var(--rail-ink-3);
+    --color-surface: #19191b;
+    --color-surface-2: #232325;
+    --color-accent-orange: var(--rail-signal);
+    --hairline: rgba(255, 255, 255, 0.08);
+    --hairline-strong: rgba(255, 255, 255, 0.14);
+    --fill-subtle: rgba(255, 255, 255, 0.04);
+    --fill-hover: rgba(255, 255, 255, 0.06);
+    background: var(--rail-ground);
     border-right: 1px solid var(--rail-edge);
     color: var(--rail-ink);
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
   }
 
+  /* Brand row: the mark sits on the same 24px line as the nav icons below it. */
   .app-rail-head {
-    @apply flex items-center gap-3 px-4 pb-3 pt-4;
+    @apply flex h-16 shrink-0 items-center gap-3 pl-6 pr-3;
   }
 
   .app-rail-foot {
     @apply px-3 pb-3 pt-2;
-    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    border-top: 1px solid var(--rail-edge);
   }
 
-  /* Group heading: more room above than below, so the label belongs to what
-     follows it rather than floating between two runs. */
+  /* Group heading sits closer to its own rows (8) than to the run above (24). */
   .rail-group-label {
-    @apply px-3 pb-1 pt-4 text-[11px] font-bold uppercase tracking-[0.14em];
+    @apply px-3 pb-2 pt-6 text-xs font-medium;
     color: var(--rail-ink-3);
   }
 
@@ -291,15 +305,15 @@
     mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%);
   }
 
-  /* 48px on touch, where a guard works one-handed at night; desktop has a
-     cursor and a long admin nav, so it tightens to 42. */
+  /* 48px on touch, where a guard works one-handed at night; a desktop cursor
+     and a long admin nav tighten it to 36. */
   .rail-link {
-    @apply relative flex items-center gap-3 rounded-2xl px-2.5 text-[0.95rem] font-semibold;
+    @apply relative flex items-center gap-3 rounded-lg px-3 text-sm font-medium;
     min-height: 48px;
-    color: var(--rail-ink);
+    color: var(--rail-ink-2);
     transition:
-      background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+      background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 160ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .rail-link:hover {
@@ -308,51 +322,75 @@
   }
 
   .rail-link:focus-visible {
-    outline: 2px solid var(--color-accent-orange);
-    outline-offset: 2px;
+    outline: 2px solid var(--rail-signal);
+    outline-offset: -2px;
   }
 
-  /* Labels are already white and semibold, so the active row separates on the
-     lime tile and the raised fill, plus one weight step — not on colour. */
-  .rail-link-active {
+  /* The page you're on is the one lit thing in the rail: a surface step, a
+     hairline top highlight, and the lime signal on its icon. */
+  .rail-link-active,
+  .rail-link-active:hover {
     background: var(--rail-raise-strong);
-    color: #ffffff;
-    font-weight: 700;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    color: var(--rail-ink);
+  }
+
+  .rail-icon {
+    @apply h-[18px] w-[18px] shrink-0;
+    color: var(--rail-ink-3);
+    transition: color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .rail-link:hover .rail-icon {
+    color: var(--rail-ink-2);
+  }
+
+  .rail-link-active .rail-icon,
+  .rail-link-active:hover .rail-icon {
+    color: var(--rail-signal);
   }
 
   @media (min-width: 1024px) and (pointer: fine) {
     .rail-link {
-      min-height: 42px;
+      min-height: 36px;
     }
   }
 
-  .rail-tile {
-    @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-xl;
+  .rail-icon-btn {
+    @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg;
+    color: var(--rail-ink-3);
     transition:
-      background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      color 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+      background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 160ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .rail-link:hover .rail-tile {
-    transform: translateY(-1px);
+  .rail-icon-btn:hover {
+    background: var(--rail-raise);
+    color: var(--rail-ink);
+  }
+
+  .rail-icon-btn:focus-visible {
+    outline: 2px solid var(--rail-signal);
+    outline-offset: 2px;
   }
 
   /* Mobile top bar wears the rail so the phone reads as one dark instrument. */
   .app-header-rail {
-    background: linear-gradient(180deg, #171c11 0%, #10140c 100%);
-    border-bottom: 1px solid rgba(150, 238, 96, 0.16);
+    --rail-ink: #ededed;
+    --rail-ink-3: #85858b;
+    --rail-raise: rgba(255, 255, 255, 0.05);
+    --rail-signal: #96ee60;
+    background: #0f0f10;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
     padding-top: env(safe-area-inset-top);
-    color: #f4f6f1;
+    color: var(--rail-ink);
   }
 
   @media (prefers-reduced-motion: reduce) {
     .rail-link,
-    .rail-tile {
+    .rail-icon,
+    .rail-icon-btn {
       transition: none;
-    }
-    .rail-link:hover .rail-tile {
-      transform: none;
     }
   }
 
@@ -1164,7 +1202,7 @@
 
   /* Section eyebrow. */
   .deck-eyebrow {
-    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3;
+    @apply text-xs font-medium text-ink-2;
   }
 
   /* Live status dot with a soft outward pulse. */
@@ -1468,4 +1506,13 @@
 /* Anchored sections must clear the sticky masthead. */
 .kr [id] {
   scroll-margin-top: 5.25rem;
+}
+
+/* Live Map base tiles: OSM's light map turned dark (see src/lib/map/tiles.js). */
+.kr-dark-tiles {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.6);
+}
+/* Leaflet's default #ddd ground shows as light seams between darkened tiles. */
+.leaflet-container:has(.kr-dark-tiles) {
+  background: #121414;
 }

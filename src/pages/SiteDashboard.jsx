@@ -44,8 +44,7 @@ export default function SiteDashboard() {
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="deck-eyebrow text-accent-cyan-line">Site Dashboard</p>
-          <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight sm:text-3xl">{site?.name || 'Patrol Overview'}</h1>
+          <h1 className="font-display text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] sm:text-[32px]">{site?.name || 'Patrol Overview'}</h1>
           <p className="mt-1 text-ink-2">{site?.address || 'Live scan activity for this site'}</p>
         </div>
         <Link

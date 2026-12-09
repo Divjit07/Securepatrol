@@ -18,6 +18,8 @@ import { flushOfflineQueue } from '../lib/offlineQueue.js'
 import { useGuardPublishedShift } from '../hooks/useGuardPublishedShift.js'
 import { fetchNextShift, formatTimeRange } from '../lib/schedule.js'
 import MessageBoard from '../components/MessageBoard.jsx'
+import GuardRouteCard from '../components/GuardRouteCard.jsx'
+import { useRoutePings } from '../hooks/useRoutePings.js'
 
 /** Build the { start, end, isClosed } shape useClientSiteData expects from a published shift. */
 function shiftFromPublished(publishedShift) {
@@ -52,6 +54,8 @@ export default function GuardDashboard() {
   // for locking the portal. The whole dashboard collapses to the clock card
   // until the guard is on the clock.
   const { clockedIn, loading: clockLoading, refresh: refreshClock } = useGuardClockStatus(user?.id)
+  // Mobile patrol: the route, plus live GPS pings while clocked in on it.
+  const { route: patrolRoute, tracking } = useRoutePings(user?.id, clockedIn)
   // Data window follows the published roster — never the site's fixed hours.
   // If they're already on the clock without a published row, use the full day.
   const shift = publishedShift
@@ -201,6 +205,8 @@ export default function GuardDashboard() {
       ) : (
         <>
           <NextShiftCard guardId={user?.id} />
+
+          <GuardRouteCard guardId={user?.id} route={patrolRoute} tracking={tracking} />
 
           <div className="mb-6 grid gap-3 sm:grid-cols-2">
             <Link to="/guard/scan" className="sp-btn-primary min-h-[3.5rem] text-base">

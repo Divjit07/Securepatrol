@@ -1,7 +1,8 @@
-// Live Map (/admin/map): site geofences + where each guard's phone last was.
-// Positions come from scan GPS (every clock punch and patrol scan carries
-// coordinates) — last scan per guard = last known phone location. Continuous
-// background tracking arrives with the Capacitor app.
+// Live Map (/admin/map): site geofences, mobile patrol routes, and where each
+// guard's phone last was. Positions come from scan GPS (every clock punch and
+// patrol scan carries coordinates) plus live pings from guards on a patrol
+// route (migration 053, foreground only). Background tracking arrives with the
+// native Capacitor plugin.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import L from 'leaflet'
@@ -21,6 +22,11 @@ import {
 import Layout from '../components/Layout.jsx'
 import { heatLayer, scansToHeatPoints } from '../lib/map/heatLayer.js'
 import { buildTracks, renderTracks } from '../lib/map/trails.js'
+import { renderRoute } from '../lib/map/routeLayer.js'
+import { addBaseTiles } from '../lib/map/tiles.js'
+import RoutePanel, { stopFromSite } from '../components/map/RoutePanel.jsx'
+import { fetchPingsSince, fetchRoutes, fetchSitesVisited, startOfToday } from '../lib/patrolRoutes.js'
+import { fetchGuardsWithSites } from '../lib/guards.js'
 import PageHeader from '../components/PageHeader.jsx'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { fetchSitesForAdmin } from '../lib/scans.js'
@@ -28,9 +34,6 @@ import { getBestPosition, parseCoordinatePaste, searchPlaces } from '../lib/gps.
 import { createShift } from '../lib/schedule.js'
 import { supabase } from '../lib/supabase.js'
 
-const TILE_URL = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-const TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
 
 const FRESH_MINUTES = 20
 
@@ -80,6 +83,16 @@ export default function AdminLiveMap() {
   // ORDER, and heat says where the building actually gets walked.
   const [showHeat, setShowHeat] = useState(false)
   const [showTrails, setShowTrails] = useState(true)
+  // Mobile patrol (053). routesUnavailable = migration not run yet.
+  const [routes, setRoutes] = useState([])
+  const [routesUnavailable, setRoutesUnavailable] = useState(false)
+  const [pings, setPings] = useState([])
+  const [guards, setGuards] = useState([])
+  const [visited, setVisited] = useState(new Map())
+  const [draft, setDraft] = useState(null)
+  const [selectedRouteId, setSelectedRouteId] = useState(null)
+  const routeRef = useRef(null)
+  const routeShownRef = useRef(false)
   const panelOpenRef = useRef(false)
   const formRef = useRef(null)
 
@@ -312,6 +325,22 @@ export default function AdminLiveMap() {
         .order('scanned_at', { ascending: false })
         .limit(500)
       setScans(data || [])
+
+      try {
+        const routeList = await fetchRoutes()
+        const routeGuards = [...new Set(routeList.map((r) => r.guard_id).filter(Boolean))]
+        const [pingList, visitedMap] = await Promise.all([
+          fetchPingsSince(since),
+          fetchSitesVisited(routeGuards, startOfToday()),
+        ])
+        setRoutes(routeList)
+        setPings(pingList)
+        setVisited(visitedMap)
+        setRoutesUnavailable(false)
+      } catch {
+        setRoutesUnavailable(true)
+      }
+      fetchGuardsWithSites().then(setGuards).catch(() => {})
     } finally {
       setLoading(false)
     }
@@ -343,13 +372,31 @@ export default function AdminLiveMap() {
     () => scans.filter((s) => siteIds.has(s.checkpoints?.floors?.site_id)),
     [scans, siteIds],
   )
+  // Live pings in the scan shape, so trails and last-seen treat them alike.
+  const pingPoints = useMemo(
+    () =>
+      pings.map((p) => ({
+        id: `ping-${p.id}`,
+        guard_id: p.guard_id,
+        guard_lat: p.lat,
+        guard_lng: p.lng,
+        gps_accuracy: p.accuracy_m,
+        scanned_at: p.recorded_at,
+        profiles: p.profiles,
+        isPing: true,
+      })),
+    [pings],
+  )
   const lastSeen = useMemo(() => {
     const byGuard = new Map()
-    for (const s of myScans) {
+    const newestFirst = [...myScans, ...pingPoints].sort(
+      (a, b) => new Date(b.scanned_at) - new Date(a.scanned_at),
+    )
+    for (const s of newestFirst) {
       if (!byGuard.has(s.guard_id)) byGuard.set(s.guard_id, s)
     }
     return [...byGuard.values()]
-  }, [myScans])
+  }, [myScans, pingPoints])
   const clockIns = useMemo(() => {
     const dayStart = new Date()
     dayStart.setHours(0, 0, 0, 0)
@@ -371,7 +418,7 @@ export default function AdminLiveMap() {
 
     if (trailRef.current) {
       if (showTrails) {
-        renderTracks(trailRef.current, buildTracks(scans))
+        renderTracks(trailRef.current, buildTracks([...scans, ...pingPoints]))
         if (!map.hasLayer(trailRef.current)) trailRef.current.addTo(map)
       } else {
         trailRef.current.clearLayers()
@@ -384,13 +431,29 @@ export default function AdminLiveMap() {
       if (showHeat && !on) heatRef.current.addTo(map)
       if (!showHeat && on) map.removeLayer(heatRef.current)
     }
-  }, [scans, showHeat, showTrails])
+  }, [scans, pingPoints, showHeat, showTrails])
+
+  // The route being edited wins over the one selected in the list.
+  const shownRoute = draft || routes.find((r) => r.id === selectedRouteId) || null
+  routeShownRef.current = Boolean(shownRoute)
+  useEffect(() => {
+    if (routeRef.current) {
+      renderRoute(routeRef.current, shownRoute?.stops || [], visited.get(shownRoute?.guard_id) || new Set())
+    }
+  }, [shownRoute, visited])
+  // Fit only when the selection changes, not on every 60 s refresh.
+  useEffect(() => {
+    const stops = routes.find((r) => r.id === selectedRouteId)?.stops || []
+    if (!draft && stops.length && mapRef.current) {
+      mapRef.current.fitBounds(stops.map((s) => [s.lat, s.lng]), { padding: [60, 60], maxZoom: 15 })
+    }
+  }, [selectedRouteId])
 
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return undefined
     const map = L.map(containerRef.current, { zoomControl: true, attributionControl: true })
-    L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION, maxZoom: 19 }).addTo(map)
+    addBaseTiles(map)
     map.setView([43.65, -79.38], 11)
     map.on('click', (e) => {
       if (panelOpenRef.current) setCoords(e.latlng.lat, e.latlng.lng)
@@ -399,6 +462,7 @@ export default function AdminLiveMap() {
     layerRef.current = L.layerGroup().addTo(map)
     previewRef.current = L.layerGroup().addTo(map)
     trailRef.current = L.layerGroup().addTo(map)
+    routeRef.current = L.layerGroup().addTo(map)
     heatRef.current = heatLayer([], { radius: 24, blur: 20 })
     return () => {
       map.remove()
@@ -406,6 +470,7 @@ export default function AdminLiveMap() {
       layerRef.current = null
       previewRef.current = null
       trailRef.current = null
+      routeRef.current = null
       heatRef.current = null
     }
   }, [])
@@ -432,7 +497,16 @@ export default function AdminLiveMap() {
           html: `<div style="transform:translate(-50%,-100%);background:#111;border:1px solid rgba(255,255,255,0.25);color:#fff;padding:3px 8px;border-radius:999px;font:600 11px/1.2 system-ui;white-space:nowrap">${site.name}</div>`,
           iconSize: [0, 0],
         }),
-      }).addTo(layer)
+      })
+        // While building a route, clicking a site's label adds it as the next stop.
+        .on('click', () =>
+          setDraft((d) =>
+            d && !d.stops.some((st) => st.site_id === site.id)
+              ? { ...d, stops: [...d.stops, stopFromSite(site)] }
+              : d,
+          ),
+        )
+        .addTo(layer)
       bounds.push([site.latitude, site.longitude])
     }
 
@@ -447,13 +521,13 @@ export default function AdminLiveMap() {
       }).addTo(layer)
       const site = siteById[s.checkpoints?.floors?.site_id]
       marker.bindPopup(
-        `<strong>${s.profiles?.name || 'Guard'}</strong><br/>${s.checkpoints?.name || 'Checkpoint'}${site ? ` · ${site.name}` : ''}<br/>${relativeTime(s.scanned_at)} · ±${Math.round(s.gps_accuracy ?? 0)}m`,
+        `<strong>${s.profiles?.name || 'Guard'}</strong><br/>${s.isPing ? 'Live GPS · on patrol route' : s.checkpoints?.name || 'Checkpoint'}${site ? ` · ${site.name}` : ''}<br/>${relativeTime(s.scanned_at)} · ±${Math.round(s.gps_accuracy ?? 0)}m`,
       )
       guardMarkersRef.current[s.guard_id] = marker
       bounds.push([s.guard_lat, s.guard_lng])
     }
 
-    if (bounds.length && !panelOpenRef.current) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 })
+    if (bounds.length && !panelOpenRef.current && !routeShownRef.current) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 })
   }, [geocodedSites.length, lastSeen, siteById])
 
   const flyToGuard = (guardId) => {
@@ -505,7 +579,7 @@ export default function AdminLiveMap() {
     <Layout variant="admin">
       <PageHeader
         title="Live Map"
-        description="Site geofences, today's clock-ins, and each guard's last known phone position (from scan GPS)."
+        description="Site geofences, mobile patrol routes, today's clock-ins, and each guard's live or last known position."
         action={
           <div className="flex flex-wrap gap-2">
             {/* God's Eye layers. Segmented rather than a Leaflet layer control:
@@ -819,6 +893,12 @@ export default function AdminLiveMap() {
               <span className="h-2.5 w-2.5 rounded-full border border-accent-orange bg-accent-orange/10" />{' '}
               Site geofence
             </span>
+            {shownRoute && (
+              <span className="flex items-center gap-1.5">
+                <span className="h-0.5 w-4 border-t-2 border-dashed border-[#22D3EE]" /> Patrol route (lime
+                = visited today)
+              </span>
+            )}
             {showPanel && (
               <span className="flex items-center gap-1.5 text-accent-orange">
                 Yellow dashed = preview — tap map to move
@@ -828,6 +908,18 @@ export default function AdminLiveMap() {
         </div>
 
         <div className="space-y-4 xl:col-span-4">
+          <RoutePanel
+            sites={geocodedSites}
+            guards={guards}
+            routes={routes}
+            visited={visited}
+            draft={draft}
+            setDraft={setDraft}
+            selectedId={selectedRouteId}
+            onSelect={setSelectedRouteId}
+            onChanged={load}
+            unavailable={routesUnavailable}
+          />
           <div className="dk-card p-4">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
               <Clock className="h-4 w-4 text-accent-orange" /> Clock-ins today
@@ -875,7 +967,9 @@ export default function AdminLiveMap() {
             <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
               <MapPin className="h-4 w-4 text-accent-orange" /> Last known positions
             </h2>
-            <p className="mt-1 text-xs text-ink-3">From each guard&apos;s most recent scan (24h).</p>
+            <p className="mt-1 text-xs text-ink-3">
+              From each guard&apos;s most recent scan, or live GPS for guards on a route (24h).
+            </p>
             <div className="mt-3 space-y-2">
               {lastSeen.length === 0 && (
                 <p className="text-sm text-ink-3">No guard positions in the last 24 hours.</p>
@@ -897,7 +991,7 @@ export default function AdminLiveMap() {
                         {s.profiles?.name || 'Guard'}
                       </span>
                       <span className="block truncate text-xs text-ink-2">
-                        {s.checkpoints?.name || 'Checkpoint'} · {relativeTime(s.scanned_at)}
+                        {s.isPing ? 'Live GPS' : s.checkpoints?.name || 'Checkpoint'} · {relativeTime(s.scanned_at)}
                       </span>
                     </span>
                   </button>

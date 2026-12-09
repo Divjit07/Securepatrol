@@ -11,9 +11,10 @@
  *
  * HONESTY RULE: only claim what the product does today. No accounting-software
  * sync (payroll is a CSV), deductions are CPP + EI only, GPS comes from each
- * clock-in/out (geofence) and the live map's check-in positions — a patrol is
- * proven by the TAP, never "GPS-validated" (owner's rule). No continuous
- * in-vehicle tracking between stops.
+ * clock-in/out (geofence), the live map's check-in positions and, for guards
+ * on a mobile patrol route only, a ping every 2 minutes while clocked in with
+ * the app OPEN (no background tracking yet). A patrol is proven by the TAP,
+ * never "GPS-validated" (owner's rule). No dispatch, no AI (yet).
  *
  * The FAQ also feeds the FAQPage structured data, so the rich result and the
  * visible answer can never drift apart.
@@ -30,10 +31,10 @@ export const SITE = {
   country: 'CA',
   title: 'Security Guard Software & Guard Tour App | Kronus Canada',
   description:
-    'All-in-one security guard software: guard tour app, GPS tracking, smart alerts, scheduling, incident reports and payroll. Made in Toronto. Book a free demo.',
-  ogTitle: 'Kronus — prove every patrol, keep every contract',
+    'Security guard software for Canadian guard companies: guard tours, mobile patrol routes, GPS clock-in, scheduling, payroll and a client portal. One flat monthly price, never per guard.',
+  ogTitle: 'Kronus — run your guard company from one app',
   ogDescription:
-    'Guard tour app, GPS tracking, scheduling, incident reports and payroll in one simple app for Canadian security companies.',
+    'Guard tours, mobile patrol routes, scheduling, payroll and a live client portal for Canadian security companies. One flat price per company.',
   ogImage: '/og-image.png',
 }
 
@@ -47,14 +48,14 @@ export const NAV = [
 ]
 
 export const HERO = {
-  eyebrow: 'Made in Toronto · Prices in Canadian dollars',
+  eyebrow: 'Made in Toronto · From $99.99 CAD a month for your whole company',
   kicker: 'Security guard software',
-  titleA: 'Prove every patrol.',
-  titleB: 'Keep every contract.',
-  lede: 'Kronus is the all-in-one app for security companies. Guards scan checkpoints with their phone. Your clients see every patrol live. Hours go straight to payroll.',
+  titleA: 'Run your guard company',
+  titleB: 'from one app.',
+  lede: 'Guard tours proven by an NFC tap, mobile patrol routes on a live map, schedules, payroll with CPP and EI, and a portal your clients check every morning.',
   primary: 'Book a free demo',
   secondary: 'See how it works',
-  assurances: ['Free 7-day trial', 'No credit card', 'Set up the same day'],
+  assurances: ['One flat price, never per guard', 'Free 7-day trial', 'No credit card'],
 }
 
 /** The product film in the hero (v3, narrated). 4K AV1 for wide screens that can decode it; 1080p H.264 everywhere else.
@@ -73,6 +74,7 @@ export const FILM = {
 export const MODULES = [
   { label: 'Guard tour app', href: '/guard-tour-app' },
   { label: 'GPS guard tracking', href: '/gps-guard-tracking' },
+  { label: 'Mobile patrol routes', href: '#gps' },
   { label: 'Smart alerts', href: '#tour' },
   { label: 'Client portal', href: '#tour' },
   { label: 'Incident reports', href: '/incident-reporting-software' },
@@ -315,14 +317,14 @@ export const TOUR = {
 }
 
 export const GPS = {
-  title: 'GPS tracking for site and mobile patrols',
+  title: 'GPS tracking and mobile patrol routes',
   intro:
     'The tap on the tag proves the patrol. GPS shows you the route: where every guard checked in, in what order and when, on one live map.',
   points: [
     { title: 'Geofenced clock-in', body: 'Guards can only clock in and out when they are actually on site.' },
-    { title: 'Live guard map', body: 'See where each guard last checked in, at every site.' },
+    { title: 'Patrol routes', body: 'Line up a mobile guard’s sites in order. Kronus finds the shortest order and ticks off each stop at the tap.' },
+    { title: 'Live GPS on the route', body: 'A guard on a route shows on your map every 2 minutes while clocked in with the app open.' },
     { title: 'Breadcrumb trail', body: 'Check-ins join up in order, so you see the whole patrol route.' },
-    { title: 'Mobile patrols', body: 'One guard, many sites. Every stop lands on the same map.' },
     { title: 'Coverage heat map', body: 'Spot the corners of a site that never get checked.' },
   ],
   // Illustrative patrol for the map. x/y are in the SVG's 640×440 space.
@@ -408,7 +410,7 @@ export const PLANS = [
     inherits: 'Everything in Standard, plus',
     features: [
       'Scheduling with calendar invites and open shifts',
-      'Live GPS map and coverage dashboard',
+      'Live GPS map, mobile patrol routes and coverage dashboard',
       'Guard hours log, to the minute',
       'No-show alerts',
       'Automated morning summary email',
@@ -452,7 +454,7 @@ export const FAQS = [
   },
   {
     q: 'Does Kronus have GPS tracking?',
-    a: 'Yes. Clock-in and clock-out only work inside the site’s GPS boundary. The live map also shows where each guard checked in through the night and joins those stops into a trail, so you can see the order they patrolled in — across one site or a whole mobile patrol route. The patrol itself is proven by the tap on the tag, not by GPS.',
+    a: 'Yes. Clock-in and clock-out only work inside the site’s GPS boundary. The live map shows where each guard checked in through the night and joins those stops into a trail. For mobile patrols you build a route of sites; the guard on it shows on the map every 2 minutes while clocked in with the app open, and each stop ticks off when they tap in. The patrol itself is proven by the tap on the tag, not by GPS.',
   },
   {
     q: 'What happens when there’s no cell signal?',

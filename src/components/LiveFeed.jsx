@@ -12,6 +12,39 @@ function timeAgo(d) {
   return new Date(d).toLocaleDateString([], { month: 'short', day: 'numeric' })
 }
 
+/** One scan in the feed: pass/fail mark, checkpoint, guard and time. */
+export function ScanRow({ label, guard, when, pass, onClick }) {
+  const Mark = pass ? CheckCircle2 : XCircle
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`${pass ? 'Pass' : 'Fail'}, ${label} details`}
+      className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-[var(--fill-hover)]"
+    >
+      <Mark className={`h-4 w-4 shrink-0 ${pass ? 'text-accent-green' : 'text-accent-red'}`} strokeWidth={1.75} aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-ink">{label}</p>
+        <p className="truncate text-[13px] text-ink-2">{guard} · {when}</p>
+      </div>
+      {!pass && <span className="shrink-0 text-xs font-medium text-accent-red">Fail</span>}
+      <ChevronRight className="h-4 w-4 shrink-0 text-ink-2 opacity-0 transition-opacity group-hover:opacity-100" strokeWidth={1.75} />
+    </button>
+  )
+}
+
+export function LiveFeedHead({ connected }) {
+  return (
+    <div className="flex items-center justify-between px-5 pb-2 pt-5">
+      <h3 className="font-display text-base font-semibold text-ink">Live feed</h3>
+      <span className={`flex items-center gap-2 text-xs font-medium ${connected ? 'text-accent-green' : 'text-ink-2'}`}>
+        {connected ? <span className="live-dot" aria-hidden="true" /> : <Radio className="h-3 w-3" aria-hidden="true" />}
+        {connected ? 'Live' : 'Connecting…'}
+      </span>
+    </div>
+  )
+}
+
 async function fetchScanDetails(scanId) {
   const { data } = await supabase
     .from('scans')
@@ -116,49 +149,23 @@ export default function LiveFeed({ siteId, limit = 20, passesOnly = false, patro
   }, [siteId, limit, passesOnly, patrolOnly, loadRecent])
 
   return (
-    <div className="dk-card overflow-hidden p-0">
-      <div className="flex items-center justify-between px-5 pb-3 pt-5">
-        <h3 className="font-display text-base font-bold text-ink">Live Feed</h3>
-        <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${connected ? 'bg-accent-green/15 text-accent-green' : 'bg-white/5 text-ink-3'}`}>
-          {connected ? <span className="live-dot" /> : <Radio className="h-3 w-3" />}
-          {connected ? 'Live' : 'Connecting…'}
-        </span>
-      </div>
+    <div className="overflow-hidden rounded-2xl border border-[color:var(--hairline)] bg-surface">
+      <LiveFeedHead connected={connected} />
 
-      <div className="max-h-[26rem] space-y-1 overflow-y-auto px-2 pb-2">
+      <div className="max-h-[26rem] overflow-y-auto px-2 pb-2">
         {scans.length === 0 ? (
-          <div className="hatch-empty m-2 flex items-center justify-center rounded-2xl border border-white/5 py-12 text-center">
-            <p className="px-6 text-sm text-ink-3">No scans yet. Waiting for guard check-ins…</p>
-          </div>
+          <p className="px-6 py-12 text-center text-sm text-ink-2">No scans yet. Waiting for guard check-ins…</p>
         ) : (
-          scans.map((scan, i) => {
-            const label = scan.checkpoints?.name || 'Checkpoint'
-            const pass = scan.status === 'pass'
-            const isNewest = i === 0
-            return (
-              <button
-                key={scan.id}
-                type="button"
-                onClick={() => setSelected(scan)}
-                aria-label={`${pass ? 'PASS' : 'FAIL'} — ${label} details`}
-                className={`group flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-all duration-200 hover:bg-white/[0.06] ${isNewest ? 'bg-accent-green/[0.06] ring-1 ring-accent-green/20' : ''}`}
-              >
-                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${pass ? 'bg-accent-green/15 text-accent-green' : 'bg-accent-red/15 text-accent-red'}`}>
-                  {pass ? <CheckCircle2 className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-ink">{label}</p>
-                  <p className="truncate text-xs text-ink-3">
-                    {scan.profiles?.name || 'Guard'} · {timeAgo(scan.scanned_at)}
-                  </p>
-                </div>
-                <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wide ${pass ? 'bg-accent-green/15 text-accent-green' : 'bg-accent-red/15 text-accent-red'}`}>
-                  {pass ? 'PASS' : 'FAIL'}
-                </span>
-                <ChevronRight className="h-4 w-4 shrink-0 -translate-x-1 text-ink-3 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
-              </button>
-            )
-          })
+          scans.map((scan) => (
+            <ScanRow
+              key={scan.id}
+              label={scan.checkpoints?.name || 'Checkpoint'}
+              guard={scan.profiles?.name || 'Guard'}
+              when={timeAgo(scan.scanned_at)}
+              pass={scan.status === 'pass'}
+              onClick={() => setSelected(scan)}
+            />
+          ))
         )}
       </div>
 

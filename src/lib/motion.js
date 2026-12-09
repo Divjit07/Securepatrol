@@ -33,7 +33,7 @@ export function useReveal({ y = 16, stagger = 0.06, duration = 0.5, deps = [] } 
           y: 0,
           scale: 1,
           duration,
-          ease: 'back.out(1.4)',
+          ease: 'power3.out',
           stagger: { each: stagger, from: 'start' },
           clearProps: 'transform',
         },

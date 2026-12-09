@@ -1,220 +1,193 @@
-// Operations-first Overview — 2026 remaster, "Apple Bento" (heavy).
-// An iPhone-widget-gallery board: every surface is a warm rounded tile, colour
-// lives on the KPI faces, data sits in soft pill-rows (no hairline tables).
-// Answers "is everyone where they should be, and who needs attention?" at a
-// glance. Balanced GSAP motion (one stagger reveal) via useReveal. Pure
-// presentational — the live dashboard and /dev preview share these props.
+// Operations-first Overview. Answers "is everyone where they should be, and
+// who needs attention?" at a glance.
+//
+// Colour only where it means something: Coverage is the one lit card (the
+// day's patrol proof); On duty / Late / No-show stay calm until their number is
+// a problem, then the figure itself turns amber or red. Lime is the live
+// signal — it marks things that are happening right now and nothing else.
+// Pure presentational — the live dashboard and /dev preview share these props.
 import { Link } from 'react-router-dom'
-import {
-  Building2, Trash2, Clock, ChevronRight, Check, MapPin, ShieldCheck, Gauge,
-  ScanLine, BellRing, ArrowUpRight,
-} from 'lucide-react'
+import { Trash2, Clock, ChevronRight, Check, ArrowRight } from 'lucide-react'
 import { AnimatedNumber } from './widgets.jsx'
-import { KPI_TONES } from '../../lib/brandPalette.js'
 import { useReveal } from '../../lib/motion.js'
 
-// Warm amber tone for "late" (not in KPI_TONES — cautionary, still colourful).
-const AMBER = { bg: 'bg-gradient-to-br from-[#FCE9C0] to-[#F4C877]', ink: 'text-[#4a3510]', sub: 'text-[#5a4212]/75', icon: 'text-[#5a4212]/55' }
+const CARD = 'flex min-h-[148px] flex-col rounded-2xl border border-[color:var(--hairline)] bg-surface p-5'
+const LABEL = 'text-[13px] font-medium text-ink-2'
+const FIGURE = 'mt-2 font-display text-[40px] font-medium leading-none tabular-nums'
+const CAPTION = 'mt-auto pt-4 text-[13px] text-ink-2'
 
-function initials(name) {
-  return (name || '?').split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()
-}
+// Alert copy is written server-side and shouts ("has NOT clocked in"); read it calmly.
+const calm = (text = '') => text.replace(/\bNOT\b/g, 'not').replace(/\s+—\s+/g, ', ')
 
-// ---- Colourful KPI bento tiles ---------------------------------------------
+// ---- KPI cards ---------------------------------------------------------------
 
-/** Coverage — hero lime ring gauge (aggregate compliance across scoped sites). */
-function CoverageTile({ value }) {
-  const t = KPI_TONES.lime
-  const R = 33
-  const C = 2 * Math.PI * R
+/** Coverage — the one lit card: lime face, figure, and the ring it describes. */
+function CoverageCard({ value }) {
   const pct = Math.max(0, Math.min(100, value))
+  const R = 30
+  const C = 2 * Math.PI * R
   return (
-    <div data-reveal className={`bento-face bento-interactive ${t.bg} min-h-[176px]`}>
-      <div className="flex items-start justify-between">
-        <p className={`text-[11px] font-bold uppercase tracking-[0.12em] ${t.sub}`}>Coverage</p>
-        <Gauge className={`h-4 w-4 ${t.icon}`} />
-      </div>
-      <div className="absolute inset-x-0 top-[48%] flex -translate-y-1/2 items-center justify-center">
-        <svg viewBox="0 0 96 96" className="h-[108px] w-[108px] -rotate-90">
-          <circle cx="48" cy="48" r={R} fill="none" stroke="rgba(18,41,13,0.13)" strokeWidth="10" />
-          <circle
-            cx="48" cy="48" r={R} fill="none" stroke="#12290d" strokeWidth="10" strokeLinecap="round"
-            strokeDasharray={C} strokeDashoffset={C * (1 - pct / 100)}
-            className="transition-[stroke-dashoffset] duration-[900ms] ease-out"
-          />
-        </svg>
-        <p className={`absolute font-display text-[30px] font-bold tabular-nums ${t.ink}`}>
-          <AnimatedNumber value={String(pct)} />%
-        </p>
-      </div>
-      <p className={`absolute inset-x-5 bottom-5 text-xs font-medium ${t.sub}`}>of checkpoints scanned today</p>
+    <div data-reveal className="relative flex min-h-[148px] flex-col overflow-hidden rounded-2xl bg-gradient-to-b from-[#a8f27e] to-[#96ee60] p-5 text-[#0f2a0a]">
+      <p className="text-[13px] font-medium text-[#0f2a0a]/75">Coverage</p>
+      <p className="mt-2 font-display text-[40px] font-medium leading-none tabular-nums">
+        <AnimatedNumber value={String(pct)} />%
+      </p>
+      <p className="mt-auto pt-4 text-[13px] text-[#0f2a0a]/75">of checkpoints scanned today</p>
+      <svg viewBox="0 0 72 72" className="absolute right-5 top-5 hidden h-[72px] w-[72px] -rotate-90 sm:block" aria-hidden="true">
+        <circle cx="36" cy="36" r={R} fill="none" stroke="rgba(15,42,10,0.14)" strokeWidth="7" />
+        <circle
+          cx="36" cy="36" r={R} fill="none" stroke="#0f2a0a" strokeWidth="7" strokeLinecap="round"
+          strokeDasharray={C} strokeDashoffset={C * (1 - pct / 100)}
+          className="transition-[stroke-dashoffset] duration-700 ease-out"
+        />
+      </svg>
     </div>
   )
 }
 
-/** On duty — sky tile: big count, live pulse, avatar stack. */
-function OnDutyTile({ count, guards, live }) {
-  const t = KPI_TONES.sky
+function OnDutyCard({ count, live }) {
   const isLive = count > 0 && live
   return (
-    <div data-reveal className={`bento-face bento-interactive ${t.bg} min-h-[176px]`}>
-      <div className="flex items-start justify-between">
-        <p className={`text-[11px] font-bold uppercase tracking-[0.12em] ${t.sub}`}>On duty now</p>
-        <ShieldCheck className={`h-4 w-4 ${t.icon}`} />
-      </div>
-      <p className={`mt-2 font-display text-6xl font-bold leading-none tabular-nums ${t.ink}`}>
-        <AnimatedNumber value={String(count).padStart(2, '0')} />
+    <div data-reveal className={CARD}>
+      <p className={LABEL}>On duty now</p>
+      <p className={`${FIGURE} text-ink`}>
+        <AnimatedNumber value={String(count)} />
       </p>
-      <div className="absolute inset-x-5 bottom-5 flex items-center gap-2">
+      <p className={`${CAPTION} flex items-center gap-2`}>
         {isLive ? (
           <>
-            <div className="flex">
-              {guards.slice(0, 4).map((g, i) => (
-                <span key={g.id || i} className={`flex h-7 w-7 items-center justify-center rounded-full bg-[#12293b] text-[9px] font-bold text-white ring-2 ring-[#eaf6ff] ${i ? '-ml-2' : ''}`}>
-                  {initials(g.name)}
-                </span>
-              ))}
-            </div>
-            <span className="live-dot ml-0.5" style={{ background: '#12293b' }} />
-            <span className={`text-xs font-semibold ${t.sub}`}>live</span>
+            <span className="live-dot" aria-hidden="true" />
+            {count === 1 ? 'guard clocked in' : 'guards clocked in'}
           </>
         ) : (
-          <span className={`text-xs font-medium ${t.sub}`}>no one on patrol</span>
+          'No one clocked in'
         )}
-      </div>
+      </p>
     </div>
   )
 }
 
-/** Running late — warm amber tile. */
-function LateTile({ count }) {
-  const t = AMBER
+/** Late / No-show: calm at zero, the figure carries the colour once it isn't. */
+function ExceptionCard({ label, count, tone, activeCaption, idleCaption }) {
   const active = count > 0
   return (
-    <div data-reveal className={`bento-face bento-interactive ${active ? t.bg : 'bg-surface'} min-h-[176px] ${active ? '' : 'border border-[color:var(--hairline)]'}`}>
-      <div className="flex items-start justify-between">
-        <p className={`text-[11px] font-bold uppercase tracking-[0.12em] ${active ? t.sub : 'text-ink-3'}`}>Running late</p>
-        <Clock className={`h-4 w-4 ${active ? t.icon : 'text-ink-3'}`} />
-      </div>
-      <p className={`mt-2 font-display text-6xl font-bold leading-none tabular-nums ${active ? t.ink : 'text-ink-3'}`}>
-        <AnimatedNumber value={String(count).padStart(2, '0')} />
+    <div data-reveal className={CARD}>
+      <p className={LABEL}>{label}</p>
+      <p className={`${FIGURE} ${active ? tone : 'text-ink-3'}`}>
+        <AnimatedNumber value={String(count)} />
       </p>
-      <p className={`absolute inset-x-5 bottom-5 text-xs font-medium ${active ? t.sub : 'text-ink-3'}`}>
-        {active ? 'past grace period' : 'all on time'}
-      </p>
+      <p className={CAPTION}>{active ? activeCaption : idleCaption}</p>
     </div>
   )
 }
 
-/** No-show — blossom tile. */
-function NoShowTile({ count }) {
-  const t = KPI_TONES.blossom
-  const active = count > 0
-  return (
-    <div data-reveal className={`bento-face bento-interactive ${active ? t.bg : 'bg-surface'} min-h-[176px] ${active ? '' : 'border border-[color:var(--hairline)]'}`}>
-      <div className="flex items-start justify-between">
-        <p className={`text-[11px] font-bold uppercase tracking-[0.12em] ${active ? t.sub : 'text-ink-3'}`}>No-show</p>
-        <span className="relative">
-          <BellRing className={`h-4 w-4 ${active ? t.icon : 'text-ink-3'}`} />
-          {active && <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-accent-red" />}
-        </span>
-      </div>
-      <p className={`mt-2 font-display text-6xl font-bold leading-none tabular-nums ${active ? 'text-accent-red' : 'text-ink-3'}`}>
-        <AnimatedNumber value={String(count).padStart(2, '0')} />
-      </p>
-      <p className={`absolute inset-x-5 bottom-5 text-xs font-medium ${active ? t.sub : 'text-ink-3'}`}>
-        {active ? 'not clocked in — chase now' : 'everyone checked in'}
-      </p>
-    </div>
-  )
+// ---- Sites -------------------------------------------------------------------
+
+function coverageTone(pct) {
+  if (pct >= 80) return 'var(--color-accent-green)'
+  if (pct > 0) return 'var(--color-warn)'
+  return 'var(--color-accent-red)'
 }
 
-// ---- Sites — soft pill-rows inside a bento (no hairline table) --------------
-
-function SiteCard({ site, onEditHours, onDeleteSite, removing }) {
+function SiteRow({ site, onEditHours, onDeleteSite, removing }) {
   const pct = Math.max(0, Math.min(100, site.compliance || 0))
-  const barColor = pct === 0 ? 'var(--color-accent-red)' : pct >= 80 ? 'var(--color-accent-green)' : '#E8A33D'
+  const tone = coverageTone(pct)
   return (
-    <div className="group flex items-center gap-3 rounded-2xl bg-white/[0.04] p-3 transition hover:bg-white/[0.07]">
-      <Link to={`/admin/site/${site.id}`} className="flex min-w-0 flex-1 items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.06]">
-          <Building2 className="h-4.5 w-4.5 text-ink-2" strokeWidth={2} />
-        </div>
+    <li className="group relative flex items-center gap-4 py-3.5">
+      <Link to={`/admin/site/${site.id}`} className="flex min-w-0 flex-1 items-center gap-4 rounded-lg outline-offset-4">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <p className="truncate text-sm font-semibold text-ink">{site.name}</p>
-            {site.geofenced ? (
-              <span className="hidden shrink-0 items-center gap-0.5 rounded-full bg-accent-green/15 px-1.5 py-0.5 text-[9px] font-semibold text-accent-green sm:inline-flex">
-                <MapPin className="h-2.5 w-2.5" />{site.radius}m
-              </span>
-            ) : (
-              <span className="hidden shrink-0 rounded-full bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold text-ink-3 sm:inline-flex">No GPS</span>
-            )}
+          <p className="truncate text-sm font-medium text-ink">{site.name}</p>
+          <p className="mt-0.5 truncate text-[13px] text-ink-2">
+            {site.guardNames || 'No guards'} · {site.checkpoints} checkpoints
+            <span className="hidden sm:inline"> · {site.geofenced ? `${site.radius} m geofence` : 'No geofence'}</span>
+          </p>
+          <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-[color:var(--hairline)]">
+            <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${pct}%`, background: tone }} />
           </div>
-          <p className="truncate text-xs text-ink-3">{site.guardNames || 'No guards'} · {site.checkpoints} checkpoints</p>
-          {/* inline compliance bar */}
-          <div className="mt-2 flex items-center gap-2">
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.07]">
-              <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${Math.max(3, pct)}%`, background: barColor }} />
-            </div>
-            <span className="shrink-0 text-[11px] font-semibold tabular-nums" style={{ color: barColor }}>{pct}%</span>
+        </div>
+        <div className="grid shrink-0 grid-cols-[3rem_3rem] text-right tabular-nums">
+          <div>
+            <p className="text-sm font-medium" style={{ color: tone }}>{pct}%</p>
+            <p className="text-xs text-ink-2">covered</p>
+          </div>
+          <div>
+            <p className="text-sm font-medium text-ink">{site.scannedToday}</p>
+            <p className="text-xs text-ink-2">scans</p>
           </div>
         </div>
       </Link>
 
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        <div className="text-right">
-          <p className="text-sm font-bold tabular-nums text-ink">{site.scannedToday}</p>
-          <p className="text-[9px] uppercase tracking-wide text-ink-3">scans</p>
-        </div>
-      </div>
-
       {(onEditHours || onDeleteSite) && (
-        <div className="flex shrink-0 items-center opacity-0 transition group-hover:opacity-100">
+        <div className="hidden shrink-0 items-center opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 sm:flex">
           {onEditHours && (
-            <button type="button" onClick={() => onEditHours(site)} className="rounded-lg p-1.5 text-ink-3 transition hover:bg-white/10 hover:text-ink" title="Edit hours">
-              <Clock className="h-4 w-4" />
+            <button type="button" onClick={() => onEditHours(site)} className="rounded-lg p-1.5 text-ink-2 transition-colors hover:bg-[var(--fill-hover)] hover:text-ink" aria-label={`Edit hours for ${site.name}`} title="Edit hours">
+              <Clock className="h-4 w-4" strokeWidth={1.75} />
             </button>
           )}
           {onDeleteSite && (
-            <button type="button" onClick={() => onDeleteSite(site)} disabled={removing} className="rounded-lg p-1.5 text-ink-3 transition hover:bg-accent-red/10 hover:text-accent-red disabled:opacity-40" title="Remove site">
-              <Trash2 className="h-4 w-4" />
+            <button type="button" onClick={() => onDeleteSite(site)} disabled={removing} className="rounded-lg p-1.5 text-ink-2 transition-colors hover:bg-accent-red/10 hover:text-accent-red disabled:opacity-40" aria-label={`Remove ${site.name}`} title="Remove site">
+              <Trash2 className="h-4 w-4" strokeWidth={1.75} />
             </button>
           )}
-          <Link to={`/admin/site/${site.id}`} className="rounded-lg p-1.5 text-ink-3 transition hover:bg-white/10 hover:text-ink" title="Open site">
-            <ChevronRight className="h-4 w-4" />
+          <Link to={`/admin/site/${site.id}`} className="rounded-lg p-1.5 text-ink-2 transition-colors hover:bg-[var(--fill-hover)] hover:text-ink" aria-label={`Open ${site.name}`} title="Open site">
+            <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
           </Link>
         </div>
       )}
-    </div>
+    </li>
   )
 }
 
-// ---- Alerts — soft cards inside a bento -------------------------------------
+// ---- Alerts ------------------------------------------------------------------
 
 const ALERT_TONE = {
-  no_show: 'bg-accent-red/15 text-accent-red',
-  late: 'bg-[#E8A33D]/15 text-[#E8A33D]',
+  no_show: { dot: 'bg-accent-red', text: 'text-accent-red' },
+  late: { dot: 'bg-warn', text: 'text-warn' },
 }
-function AlertCard({ alert, onAcknowledge, busy }) {
-  const tone = ALERT_TONE[alert.type] || 'bg-accent-cyan/15 text-accent-cyan-line'
+
+function AlertRow({ alert, onAcknowledge, busy }) {
+  const tone = ALERT_TONE[alert.type] || { dot: 'bg-ink-2', text: 'text-ink-2' }
   return (
-    <div className="flex items-start gap-3 rounded-2xl bg-white/[0.04] p-3 transition hover:bg-white/[0.07]">
-      <span className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${tone}`}>{alert.typeLabel}</span>
+    <li className="flex items-start gap-3 py-3.5">
       <div className="min-w-0 flex-1">
-        <p className="text-sm leading-snug text-ink">{alert.message}</p>
-        <p className="mt-0.5 text-[11px] text-ink-3">{alert.siteName} · {alert.when}</p>
+        <p className={`flex items-center gap-2 text-xs font-medium ${tone.text}`}>
+          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${tone.dot}`} aria-hidden="true" />
+          {alert.typeLabel}
+        </p>
+        <p className="mt-1 text-sm leading-snug text-ink">{calm(alert.message)}</p>
+        <p className="mt-1 text-xs text-ink-2">{alert.siteName} · {alert.when}</p>
       </div>
       {onAcknowledge && (
-        <button type="button" onClick={() => onAcknowledge(alert.id)} disabled={busy} className="shrink-0 rounded-lg border border-white/10 p-1.5 text-ink-3 transition hover:bg-white/10 hover:text-ink disabled:opacity-50" aria-label="Acknowledge alert">
-          <Check className="h-3.5 w-3.5" />
+        <button
+          type="button"
+          onClick={() => onAcknowledge(alert.id)}
+          disabled={busy}
+          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[color:var(--hairline)] text-ink-2 transition-colors hover:bg-[var(--fill-hover)] hover:text-ink disabled:opacity-50"
+          aria-label="Acknowledge alert"
+          title="Acknowledge"
+        >
+          <Check className="h-4 w-4" strokeWidth={1.75} />
         </button>
       )}
-    </div>
+    </li>
   )
 }
 
-// ---- Board ------------------------------------------------------------------
+// ---- Board -------------------------------------------------------------------
+
+function PanelHead({ title, meta, to, linkLabel }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 pb-2">
+      <div className="flex min-w-0 items-baseline gap-2">
+        <h2 className="font-display text-base font-semibold text-ink">{title}</h2>
+        {meta}
+      </div>
+      <Link to={to} className="flex shrink-0 items-center gap-1 rounded text-[13px] font-medium text-ink-2 transition-colors hover:text-ink">
+        {linkLabel} <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+      </Link>
+    </div>
+  )
+}
 
 export default function OverviewBoard({
   statusSegments = [],
@@ -242,91 +215,63 @@ export default function OverviewBoard({
   const siteCount = kpis[0]?.value ?? sites.length
   const activeGuards = kpis[1]
 
-  // Fabricate a small guard avatar set from site guard names for the On-duty tile.
-  const onDutyGuards = sites
-    .flatMap((s) => (s.guardNames ? s.guardNames.split(',').map((n) => ({ name: n.trim() })) : []))
-    .filter((g) => g.name && g.name !== 'No guards')
-    .slice(0, 4)
-
-  const revealRef = useReveal({ deps: [loading, sites.length] })
+  const revealRef = useReveal({ y: 8, deps: [loading, sites.length] })
 
   return (
     <div ref={revealRef}>
-      {/* Colourful KPI bento */}
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <CoverageTile value={coverage} />
-        <OnDutyTile count={onDuty.value} guards={onDutyGuards} live={onDuty.tone !== 'muted'} />
-        <LateTile count={late.value} />
-        <NoShowTile count={noShow.value} />
+        <CoverageCard value={coverage} />
+        <OnDutyCard count={onDuty.value} live={onDuty.tone !== 'muted'} />
+        <ExceptionCard label="Running late" count={late.value} tone="text-warn" activeCaption="past the grace period" idleCaption="Everyone on time" />
+        <ExceptionCard label="No-show" count={noShow.value} tone="text-accent-red" activeCaption="not clocked in yet" idleCaption="Everyone checked in" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        {/* Sites — soft pill-row bento */}
-        <div data-reveal className="min-w-0 lg:col-span-2">
-          <div className="bento">
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-baseline gap-2">
-                <h2 className="font-display text-base font-bold text-ink">Sites</h2>
-                <span className="text-xs text-ink-3">
-                  {siteCount}{activeGuards ? <> · {activeGuards.value} guards{activeGuards.hint ? <span className="text-accent-orange"> · {activeGuards.hint}</span> : null}</> : null}
-                </span>
-              </div>
-              <Link to="/admin/sites" className="flex items-center gap-1 rounded-full bg-white/[0.06] px-3 py-1 text-xs font-semibold text-ink-2 transition hover:bg-white/10 hover:text-ink">
-                View all <ArrowUpRight className="h-3 w-3" />
-              </Link>
+        <section data-reveal className="min-w-0 rounded-2xl border border-[color:var(--hairline)] bg-surface p-5 lg:col-span-2">
+          <PanelHead
+            title="Sites"
+            to="/admin/sites"
+            linkLabel="All sites"
+            meta={
+              <span className="truncate text-[13px] tabular-nums text-ink-2">
+                {siteCount}
+                {activeGuards ? <> · {activeGuards.value} guards{activeGuards.hint ? <span className="text-warn"> · {activeGuards.hint}</span> : null}</> : null}
+              </span>
+            }
+          />
+          {loading ? (
+            <div className="flex justify-center py-16">
+              <div className="h-6 w-6 animate-spin rounded-full border-2 border-accent-orange border-t-transparent" />
             </div>
-            {loading ? (
-              <div className="flex justify-center py-16">
-                <div className="h-7 w-7 animate-spin rounded-full border-4 border-accent-orange border-t-transparent" />
-              </div>
-            ) : sites.length === 0 ? (
-              <div className="hatch-empty flex items-center justify-center rounded-2xl border border-white/5 py-16">
-                <p className="text-sm text-ink-3">{emptyLabel}</p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {sites.map((site) => (
-                  <SiteCard key={site.id} site={site} onEditHours={onEditHours} onDeleteSite={onDeleteSite} removing={removingId === site.id} />
-                ))}
-              </div>
-            )}
+          ) : sites.length === 0 ? (
+            <p className="py-16 text-center text-sm text-ink-2">{emptyLabel}</p>
+          ) : (
+            <ul className="divide-y divide-[color:var(--hairline)]">
+              {sites.map((site) => (
+                <SiteRow key={site.id} site={site} onEditHours={onEditHours} onDeleteSite={onDeleteSite} removing={removingId === site.id} />
+              ))}
+            </ul>
+          )}
+          <p className="mt-1 border-t border-[color:var(--hairline)] pt-4 text-[13px] text-ink-2">
+            <span className="font-medium tabular-nums text-ink">{totalScans}</span> checkpoint scans today
+          </p>
+        </section>
 
-            {/* mini footer stat — scans today */}
-            <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white/[0.03] px-4 py-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-orange/20">
-                <ScanLine className="h-4 w-4 text-accent-orange" />
-              </div>
-              <p className="text-sm text-ink-2"><span className="font-bold text-ink">{totalScans}</span> checkpoint scans today</p>
+        <section data-reveal className="min-w-0 rounded-2xl border border-[color:var(--hairline)] bg-surface p-5">
+          <PanelHead title="Needs attention" to="/admin/alerts" linkLabel={alerts.length ? `${alerts.length} open` : 'Alerts'} />
+          {alerts.length === 0 ? (
+            <div className="py-12 text-center">
+              <p className="text-sm font-medium text-ink">All clear</p>
+              <p className="mx-auto mt-1 max-w-[16rem] text-[13px] text-ink-2">Late, no-show and stale-patrol events show up here.</p>
             </div>
-          </div>
-        </div>
-
-        {/* Needs attention — soft-card bento */}
-        <div data-reveal className="min-w-0">
-          <div className="bento h-full">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-display text-base font-bold text-ink">Needs attention</h2>
-              <Link to="/admin/alerts" className="text-xs font-semibold text-ink-3 transition hover:text-ink">
-                {alerts.length ? `${alerts.length} open →` : 'View all →'}
-              </Link>
-            </div>
-            {alerts.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-2xl bg-white/[0.03] px-5 py-12 text-center">
-                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-accent-green/15">
-                  <Check className="h-5 w-5 text-accent-green" />
-                </div>
-                <p className="text-sm font-medium text-ink">All clear</p>
-                <p className="mt-1 text-xs text-ink-3">Late, no-show and stale-patrol events show up here.</p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {alerts.map((a) => (
-                  <AlertCard key={a.id} alert={a} onAcknowledge={onAcknowledge} busy={ackBusy === a.id} />
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+          ) : (
+            <ul className="divide-y divide-[color:var(--hairline)]">
+              {alerts.map((a) => (
+                <AlertRow key={a.id} alert={a} onAcknowledge={onAcknowledge} busy={ackBusy === a.id} />
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </div>
   )
