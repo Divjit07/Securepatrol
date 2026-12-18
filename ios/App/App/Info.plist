@@ -28,10 +28,16 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Kronus uses the camera to attach photos to incident reports.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>During a mobile patrol, Kronus records your route with the phone locked so your office and client can see every stop you made. Tracking stops when you end the patrol.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Kronus saves your location when you clock in or out, tap a checkpoint, or send an incident report, to show you were on site.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Kronus attaches photos from your library to incident reports.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

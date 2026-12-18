@@ -74,6 +74,9 @@ const AdminOps = lazyRetry(() => import('./pages/AdminOps.jsx'))
 const AdminLiveMap = lazyRetry(() => import('./pages/AdminLiveMap.jsx'))
 const ClientCoverage = lazyRetry(() => import('./pages/ClientCoverage.jsx'))
 const GuardSchedule = lazyRetry(() => import('./pages/GuardSchedule.jsx'))
+const GuardPatrol = lazyRetry(() => import('./pages/GuardPatrol.jsx'))
+const AdminPatrolRoutes = lazyRetry(() => import('./pages/AdminPatrolRoutes.jsx'))
+const PatrolReplay = lazyRetry(() => import('./pages/PatrolReplay.jsx'))
 const RosterPreview = import.meta.env.DEV ? lazy(() => import('./pages/dev/RosterPreview.jsx')) : null
 const AdminPreview = import.meta.env.DEV ? lazy(() => import('./pages/dev/AdminPreview.jsx')) : null
 const ApplePreview = import.meta.env.DEV ? lazy(() => import('./pages/dev/ApplePreview.jsx')) : null
@@ -82,6 +85,7 @@ const ScaleAdminPreview = import.meta.env.DEV ? lazy(() => import('./pages/dev/S
 const SidebarPreview = import.meta.env.DEV ? lazy(() => import('./pages/dev/SidebarPreview.jsx')) : null
 const ClientPreview = import.meta.env.DEV ? lazy(() => import('./pages/dev/ClientPreview.jsx')) : null
 const GuardPreview = import.meta.env.DEV ? lazy(() => import('./pages/dev/GuardPreview.jsx')) : null
+const PatrolPreview = import.meta.env.DEV ? lazy(() => import('./pages/dev/PatrolPreview.jsx')) : null
 const ReportsPreview = import.meta.env.DEV ? lazy(() => import('./pages/dev/ReportsPreview.jsx')) : null
 
 function PageLoader() {
@@ -179,6 +183,16 @@ export default function App() {
             <ProtectedRoute requireGuard>
               <ClockGate>
                 <GuardHistory />
+              </ClockGate>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/guard/patrol"
+          element={
+            <ProtectedRoute requireGuard>
+              <ClockGate>
+                <GuardPatrol />
               </ClockGate>
             </ProtectedRoute>
           }
@@ -355,6 +369,30 @@ export default function App() {
           }
         />
         <Route
+          path="/admin/patrol-routes"
+          element={
+            <ProtectedRoute requireAdmin>
+              <AdminPatrolRoutes />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/patrols"
+          element={
+            <ProtectedRoute requireAdmin>
+              <PatrolReplay variant="admin" />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/client/patrols"
+          element={
+            <ProtectedRoute requireClient>
+              <PatrolReplay variant="client" />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/admin/map"
           element={
             <ProtectedRoute requireAdmin>
@@ -408,6 +446,7 @@ export default function App() {
         {SidebarPreview && <Route path="/dev/sidebar" element={<SidebarPreview />} />}
         {ClientPreview && <Route path="/dev/client" element={<ClientPreview />} />}
         {GuardPreview && <Route path="/dev/guard" element={<GuardPreview />} />}
+        {PatrolPreview && <Route path="/dev/patrol" element={<PatrolPreview />} />}
         {ReportsPreview && <Route path="/dev/reports" element={<ReportsPreview />} />}
         {AdminPreview && <Route path="/dev/admin" element={<AdminPreview />} />}
         {ApplePreview && <Route path="/dev/apple" element={<ApplePreview />} />}

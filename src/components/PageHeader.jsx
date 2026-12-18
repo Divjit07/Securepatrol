@@ -10,7 +10,7 @@ import { useLocation } from 'react-router-dom'
  * would print it twice. Anything else can pass `eyebrow` explicitly.
  */
 const ADMIN_SECTIONS = [
-  { section: 'Site', paths: ['/admin/sites', '/admin/map', '/admin/checkpoints', '/admin/guards', '/admin/clients'] },
+  { section: 'Site', paths: ['/admin/sites', '/admin/map', '/admin/patrol',  '/admin/checkpoints', '/admin/guards', '/admin/clients'] },
   { section: 'Payroll', paths: ['/admin/payroll'] },
   { section: 'Insights', paths: ['/admin/summary', '/admin/reports', '/admin/alerts'] },
   { section: 'Operations', paths: ['/admin/live-clock', '/admin/shift-clock', '/admin/incidents', '/admin/approve-scan'] },
