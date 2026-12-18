@@ -76,6 +76,7 @@ export const PAGES = [
       { title: 'Hours you can trust', body: 'Because clock-ins are checked on site, timesheets and payroll start from real hours.' },
     ],
     demo: 'patrol',
+    extra: 'gps',
     faqs: [
       { q: 'Does Kronus track guards all the time?', a: 'No. Kronus is not a 24/7 tracker. GPS is checked when a guard clocks in or out, and each checkpoint check-in is placed on the live map. Guards aren’t followed between check-ins.' },
       { q: 'What is a geofence?', a: 'A geofence is a GPS boundary drawn around a site. Kronus uses it to make sure guards clock in and out only when they’re actually there.' },

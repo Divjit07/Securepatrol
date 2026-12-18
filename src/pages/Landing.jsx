@@ -14,6 +14,7 @@ import {
   ClientAsks,
   DemoSection,
   FaqSection,
+  GpsSection,
   HowItWorks,
   LiveShift,
   PatrolGame,
@@ -234,6 +235,7 @@ export default function Landing({ slug }) {
         )}
 
         <Demo kind={page.demo} />
+        {page.extra === 'gps' && <GpsSection />}
 
         {/* ================= PRICE TEASER =============================== */}
         <section className="mk-section mk-section--tight" aria-labelledby="price-title">

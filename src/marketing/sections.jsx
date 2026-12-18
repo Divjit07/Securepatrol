@@ -54,6 +54,7 @@ import {
   STEPS,
   TOUR,
   SOLUTIONS,
+  TRY,
 } from './content.js'
 
 export const ICONS = { Building2, Car, CircleParking, HardHat, Hospital, House, Store, Warehouse }
@@ -1210,5 +1211,57 @@ export function SiteFooter({ base = '', demoHref = '#demo' }) {
         </div>
       </footer>
     </>
+  )
+}
+
+/** GPS replay block — moved off the homepage onto /gps-guard-tracking (2026-12). */
+export function GpsSection() {
+  return (
+    <section id="gps" className="mk-section" aria-labelledby="gps-title">
+      <div className="mk-wrap mk-gps-grid">
+        <div className="mk-gps-copy">
+          <h2 id="gps-title" className="mk-h2">
+            {GPS.title}
+          </h2>
+          <p className="mk-intro">{GPS.intro}</p>
+          <dl className="mk-gps-points">
+            {GPS.points.map((p) => (
+              <div key={p.title}>
+                <dt>{p.title}</dt>
+                <dd>{p.body}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <PatrolMap />
+      </div>
+    </section>
+  )
+}
+
+/** Homepage links to the hands-on demos, each on its own landing page. */
+export function TrySection() {
+  return (
+    <section id="try" className="mk-section mk-band" aria-labelledby="try-title">
+      <div className="mk-wrap">
+        <div className="mk-head">
+          <h2 id="try-title" className="mk-h2">
+            {TRY.title}
+          </h2>
+          <p className="mk-intro">{TRY.intro}</p>
+        </div>
+        <ul className="mk-related">
+          {TRY.items.map((it) => (
+            <li key={it.href}>
+              <a href={it.href}>
+                <strong>{it.title}</strong>
+                <span>{it.body}</span>
+                <ArrowRight aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   )
 }

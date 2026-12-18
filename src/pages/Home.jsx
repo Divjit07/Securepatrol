@@ -8,8 +8,9 @@
  * device frames; lime as the live signal and as a highlighter on the promise;
  * one dark olive band to close. Archivo display, DM Sans body, hairline rules,
  * soft offset shadows on devices only.
- * STORY: watch the 73-second film → see proof happen live → recognise the old way → tap through how it
- * works → tour each role → replay a GPS patrol → price the saving → book.
+ * STORY (slimmed 2026-12 to five sections after the hero): watch the film → see proof happen
+ * live → recognise the old way → tour each role → pick a hands-on demo (each lives on
+ * its keyword landing page) → pricing → FAQ → book.
  * FIRST VIEWPORT: left, the promise + "Book a free demo"; right, the live
  * shift — guard phone scanning, client portal filling, a late alert resolving.
  * FORM: category canon at full fidelity (owner-pinned bar: guardowlco.com).
@@ -21,73 +22,21 @@
 import { useEffect, useRef } from 'react'
 import {
   ArrowRight,
-  BellRing,
-  Building2,
-  Car,
   Check,
-  ChevronDown,
-  CircleCheck,
-  CircleParking,
-  FileText,
-  Flashlight,
-  HardHat,
-  Hospital,
-  House,
-  Mail,
-  MapPin,
-  Menu,
-  MessageSquare,
-  Nfc,
-  Pause,
-  Play,
-  RotateCcw,
-  ScanLine,
-  Store,
-  TriangleAlert,
-  Warehouse,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react'
 import {
-  ClientAsks,
-  clock,
   DemoSection,
   FaqSection,
-  HowItWorks,
-  ICONS,
   LiveShift,
-  NightStory,
-  PatrolGame,
-  PatrolMap,
   ProductTour,
-  SavingsSection,
-  Shot,
   SiteFooter,
   SiteHeader,
+  TrySection,
 } from '../marketing/sections.jsx'
-import {
-  ASKS,
-  BEFORE_AFTER,
-  CALC,
-  DEMO,
-  DEMO_SITE,
-  FAQS,
-  FILM,
-  FOOTER,
-  GPS,
-  HERO,
-  INDUSTRIES,
-  MODULES,
-  NAV,
-  NIGHT,
-  PATROL,
-  PLANS,
-  PRICING,
-  SITE,
-  STEPS,
-  TOUR,
-} from '../marketing/content.js'
+import { BEFORE_AFTER, FILM, HERO, MODULES, PLANS, PRICING, SITE } from '../marketing/content.js'
 import { enhance } from '../marketing/enhance.js'
 import '../marketing/marketing.css'
 
@@ -159,7 +108,7 @@ export default function Home() {
                   {HERO.primary}
                   <ArrowRight aria-hidden="true" />
                 </a>
-                <a href="#how-it-works" className="mk-btn mk-btn--line mk-btn--lg">
+                <a href="#tour" className="mk-btn mk-btn--line mk-btn--lg">
                   {HERO.secondary}
                 </a>
               </div>
@@ -186,10 +135,6 @@ export default function Home() {
             </nav>
           </div>
         </section>
-
-        <NightStory />
-
-        <HowItWorks />
 
         {/* ================= OLD WAY vs KRONUS =========================== */}
         <section className="mk-section mk-ba" aria-labelledby="ba-title" data-mk-ba data-ba="old">
@@ -228,54 +173,9 @@ export default function Home() {
           </div>
         </section>
 
-        <PatrolGame />
-
         <ProductTour />
 
-        <ClientAsks />
-
-        {/* ================= GPS TRACKING ================================ */}
-        <section id="gps" className="mk-section" aria-labelledby="gps-title">
-          <div className="mk-wrap mk-gps-grid">
-            <div className="mk-gps-copy">
-              <h2 id="gps-title" className="mk-h2">
-                {GPS.title}
-              </h2>
-              <p className="mk-intro">{GPS.intro}</p>
-              <dl className="mk-gps-points">
-                {GPS.points.map((p) => (
-                  <div key={p.title}>
-                    <dt>{p.title}</dt>
-                    <dd>{p.body}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-            <PatrolMap />
-          </div>
-        </section>
-
-        <SavingsSection />
-
-        {/* ================= INDUSTRIES ================================== */}
-        <section className="mk-section mk-section--tight" aria-labelledby="ind-title">
-          <div className="mk-wrap">
-            <h2 id="ind-title" className="mk-h2 mk-h2--sm">
-              {INDUSTRIES.title}
-            </h2>
-            <ul className="mk-industries">
-              {INDUSTRIES.items.map((it) => {
-                const I = ICONS[it.icon]
-                return (
-                  <li key={it.title}>
-                    {I && <I aria-hidden="true" />}
-                    {it.title}
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        </section>
+        <TrySection />
 
         {/* ================= PRICING ===================================== */}
         <section

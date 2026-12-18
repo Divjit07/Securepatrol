@@ -2,7 +2,7 @@
 // mock data so the Apple-Bento client view can be previewed/screenshotted
 // without auth.
 import { useState } from 'react'
-import { Clock, CheckCircle2, ChevronRight, ShieldCheck, RotateCw } from 'lucide-react'
+import { CheckCircle2, ChevronRight, ShieldCheck, RotateCw } from 'lucide-react'
 
 const ACTIVITY = [
   { id: 1, title: 'Patrol round 3 completed', sub: 'by Divjit Singh', time: '5:26 PM', tour: true },
@@ -12,18 +12,9 @@ const ACTIVITY = [
 ]
 import Layout from '../../components/Layout.jsx'
 import ClientShiftBar from '../../components/ClientShiftBar.jsx'
-import ClientShiftClock from '../../components/ClientShiftClock.jsx'
+import ClientStatusHero, { buildClientStatus } from '../../components/ClientStatusHero.jsx'
 
-const TONES = [
-  { bg: '#D9F0FF', ink: '#12293b', sub: 'rgba(23,51,71,0.72)', av: '#12293b', avInk: '#D9F0FF' },
-  { bg: '#ECEEFE', ink: '#20244d', sub: 'rgba(44,48,87,0.72)', av: '#20244d', avInk: '#ECEEFE' },
-]
-const inits = (n) => n.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()
 
-const CLOCK_ROWS = [
-  { guardId: '1', guardName: 'Divjit Singh', clockInAt: new Date(new Date().setHours(11, 4)), clockOutAt: new Date(new Date().setHours(20, 0)), onShift: true, clockInCheckpoint: 'Clock In', hoursLabel: '8h 56 mins' },
-  { guardId: '2', guardName: 'Sukhi Kaur', clockInAt: new Date(new Date().setHours(7, 2)), clockOutAt: new Date(new Date().setHours(15, 0)), onShift: false, clockInCheckpoint: 'Clock In', hoursLabel: '7h 58 mins' },
-]
 
 const SCANS = [
   { id: 1, cp: 'Main Entrance', floor: 'Ground Floor', guard: 'Divjit Singh', time: '5:26 PM' },
@@ -38,63 +29,46 @@ const GUARD_SHIFTS = [
   { guardId: '2', guardName: 'Sukhi', onShift: false, signedInAt: new Date().setHours(7, 2), clockOutAt: new Date().setHours(15, 0) },
 ]
 
+// ?state=ok (default) | stale | noshow | before — previews each answer the
+// exception-first status card can give, from the same buildClientStatus the
+// live page uses.
+const at = (h, m) => new Date(new Date().setHours(h, m, 0, 0))
+
 export default function ClientPreview() {
   const [date, setDate] = useState('2026-07-28')
+  const state = new URLSearchParams(window.location.search).get('state') || 'ok'
+  const NOW = { ok: at(17, 38), stale: at(19, 50), noshow: at(11, 40), before: at(9, 15) }[state] || at(17, 38)
+  const shifts = state === 'noshow' || state === 'before'
+    ? []
+    : GUARD_SHIFTS.map((g) => ({ ...g, clockInAt: g.signedInAt }))
+  const missed = state === 'stale' ? [{ id: 'r', name: 'Rooftop Access' }, { id: 'p', name: 'Parking Level B' }] : []
+  const status = buildClientStatus({
+    isToday: true,
+    bounds: { start: at(11, 0), end: at(20, 0) },
+    startLabel: '11:00 AM',
+    guardShifts: shifts,
+    lastPatrolScanAt: state === 'before' || state === 'noshow' ? null : at(17, 26),
+    patrolIntervalMinutes: 120,
+    rounds: 3,
+    now: NOW,
+  })
   return (
     <Layout variant="client">
-      <div className="mb-6">
-        <p className="deck-eyebrow text-accent-cyan-line">Client Portal</p>
-        <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight sm:text-3xl">800 Bathurst-DJ</h1>
-        <p className="mt-1 text-ink-2">800 Bathurst Street, Toronto, Ontario, M5S 1Y6, Canada</p>
+      <div className="mb-5">
+        <p className="deck-eyebrow text-accent-green">Client Portal</p>
+        <h1 className="mt-0.5 font-display text-2xl font-bold tracking-tight sm:text-[2rem]">800 Bathurst-DJ</h1>
+        <p className="mt-1 text-sm text-ink-2">800 Bathurst Street, Toronto, Ontario, M5S 1Y6, Canada</p>
       </div>
+
+      <ClientStatusHero status={status} missed={missed} guardShifts={shifts} />
 
       <ClientShiftBar
         date={date}
         setDate={setDate}
         scheduled={{ scheduleLabel: 'Tuesday · 11:00 AM – 8:00 PM' }}
-        onDutyGuard={{ name: 'Divjit Singh', time: '11:04 AM' }}
-        stats={{ rounds: 3, patrolScanCount: 30, patrolCheckpointCount: 9, scannedCount: 9, totalCheckpoints: 9 }}
+        onDutyGuard={state === 'noshow' ? null : { name: 'Divjit Singh', time: '11:04 AM' }}
+        stats={{ rounds: 3, patrolScanCount: 30, patrolCheckpointCount: 9, scannedCount: 9 - missed.length, totalCheckpoints: 9 }}
       />
-
-      <div className="dk-card mb-6 p-5">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <Clock className="h-4 w-4 text-accent-orange" /> Guard clock-ins
-        </h2>
-        <div className="mt-3 space-y-2">
-          {GUARD_SHIFTS.map((gs, i) => {
-            const tone = TONES[i % TONES.length]
-            return (
-              <div key={gs.guardId} className="flex items-center gap-3 rounded-2xl px-3 py-2.5" style={{ background: tone.bg }}>
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[11px] font-bold" style={{ background: tone.av, color: tone.avInk }}>{inits(gs.guardName)}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold" style={{ color: tone.ink }}>{gs.guardName}</span>
-                  <span className="block text-xs font-medium" style={{ color: tone.sub }}>
-                    Clocked in {new Date(gs.signedInAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-                    {gs.onShift ? '' : ` · until ${new Date(gs.clockOutAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}
-                  </span>
-                </span>
-                {gs.onShift && (
-                  <span className="flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide" style={{ background: 'rgba(0,0,0,0.09)', color: tone.ink }}>
-                    <span className="inline-flex h-1.5 w-1.5 rounded-full" style={{ background: tone.ink }} /> On shift
-                  </span>
-                )}
-              </div>
-            )
-          })}
-        </div>
-      </div>
-
-      <div className="dk-card mb-6 flex flex-wrap items-center gap-2 px-4 py-3">
-        <span className="flex items-center gap-1.5 text-sm font-semibold text-ink-2"><span className="live-dot" /> On duty:</span>
-        <span className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3.5 text-sm font-bold" style={{ background: TONES[0].bg, color: TONES[0].ink }}>
-          <span className="flex h-6 w-6 items-center justify-center rounded-full text-[9px] font-bold" style={{ background: TONES[0].av, color: TONES[0].avInk }}>DS</span>
-          Divjit Singh
-        </span>
-      </div>
-
-      <div className="mb-6">
-        <ClientShiftClock guardShifts={CLOCK_ROWS} scheduled={{ endLabel: '8:00 PM' }} loading={false} />
-      </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* On-site activity (Live Summary) */}

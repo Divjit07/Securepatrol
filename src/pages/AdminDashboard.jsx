@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import Layout from '../components/Layout.jsx'
 import PageHeader from '../components/PageHeader.jsx'
@@ -268,6 +267,9 @@ export default function AdminDashboard() {
     { label: 'No-show', pill: 'No-show', value: noShowIds.size, tone: noShowIds.size ? 'red' : 'muted' },
   ]
 
+  const guardName = new Map(guards.map((g) => [g.id, g.name]))
+  const onDutyGuards = [...onDutyIds].map((id) => ({ name: guardName.get(id) || 'Guard' }))
+
   const kpis = [
     { label: 'Sites', value: matchedSites.length },
     { label: 'Active guards', value: activeGuards.length, hint: unassignedGuards.length ? `${unassignedGuards.length} unassigned` : '' },
@@ -277,6 +279,7 @@ export default function AdminDashboard() {
     id: a.id,
     type: a.event_type,
     typeLabel: ALERT_TYPE_LABELS[a.event_type] || a.event_type,
+    siteId: a.site_id,
     siteName: a.sites?.name || 'Site',
     when: new Date(a.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
     message: a.message,
@@ -332,13 +335,6 @@ export default function AdminDashboard() {
         </form>
       )}
 
-      {unassignedGuards.length > 0 && (
-        <div className="mb-6 rounded-xl border border-accent-orange/30 bg-accent-orange/10 px-4 py-3 text-sm text-accent-orange">
-          <strong>{unassignedGuards.length} guard(s)</strong> have no site assigned. Go to{' '}
-          <Link to="/admin/guards" className="font-semibold underline">Guards</Link> to assign them.
-        </div>
-      )}
-
       {q && (
         <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-accent-cyan-line/30 bg-accent-cyan/10 px-4 py-2.5 text-sm text-ink">
           <span>
@@ -368,6 +364,8 @@ export default function AdminDashboard() {
         onDeleteSite={handleDeleteSite}
         removingId={removingId}
         loading={loading}
+        onDutyGuards={onDutyGuards}
+        unassignedCount={unassignedGuards.length}
         emptyLabel={sites.length ? 'No sites match your search.' : 'No sites yet. Create your first site to get started.'}
       />
 
