@@ -1,4 +1,5 @@
 import { Component } from 'react'
+import { reportError } from '../lib/errorReporter.js'
 
 /** Last line of defense: never show a blank screen — offer a reload. */
 export default class AppErrorBoundary extends Component {
@@ -13,6 +14,7 @@ export default class AppErrorBoundary extends Component {
 
   componentDidCatch(error) {
     console.error('App crashed:', error)
+    reportError(error, 'react')
   }
 
   render() {

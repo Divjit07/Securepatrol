@@ -51,11 +51,22 @@ function say(
   return tpl ? render(tpl, values) : fallback
 }
 
+/** Heartbeat for the health check (migration 053). Never fails the run. */
+async function heartbeat(db: ReturnType<typeof createClient> | null, status: 'ok' | 'error', detail: string) {
+  if (!db) return
+  try {
+    await db.rpc('record_heartbeat', { p_job_name: 'roster-alerts', p_status: status, p_detail: detail })
+  } catch {
+    // table/function not migrated yet — ignore
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
+  let db: ReturnType<typeof createClient> | null = null
   try {
-    const db = createClient(
+    db = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     )
@@ -74,6 +85,7 @@ Deno.serve(async (req) => {
       .gte('starts_at', new Date(nowMs - 24 * 3600000).toISOString())
     if (shiftErr) throw shiftErr
     if (!shifts?.length) {
+      await heartbeat(db, 'ok', '0 shifts in window')
       return new Response(JSON.stringify({ success: true, events: 0 }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
@@ -226,11 +238,17 @@ Deno.serve(async (req) => {
       }
     }
 
+    await heartbeat(
+      db,
+      emailError && newEvents.length ? 'error' : 'ok',
+      `${newEvents.length} events${emailError ? `; email failed: ${emailError}` : ''}`,
+    )
     return new Response(
       JSON.stringify({ success: true, events: newEvents.length, emailed, email_error: emailError }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     )
   } catch (err) {
+    await heartbeat(db, 'error', (err as Error).message)
     return new Response(JSON.stringify({ success: false, error: (err as Error).message }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

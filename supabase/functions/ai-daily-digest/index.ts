@@ -101,7 +101,7 @@ function render(text: string, values: Record<string, string | number>) {
   )
 }
 
-Deno.serve(async (req) => {
+async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   try {
@@ -222,4 +222,32 @@ Deno.serve(async (req) => {
   } catch (err) {
     return json({ error: err instanceof Error ? err.message : 'Digest failed' }, 500)
   }
+}
+
+/**
+ * Heartbeat for the health check (migration 053). Runs that were refused
+ * (401/403) or skipped by the cooldown don't count; a run that couldn't send
+ * the admin digest counts as an error. Never fails the request.
+ */
+async function heartbeat(res: Response) {
+  if (res.status === 401 || res.status === 403) return
+  try {
+    const body = await res.clone().json()
+    if (body?.skipped) return
+    const ok = res.ok && (body?.sites === 0 || (body?.emailed !== false && body?.emailed?.admin !== false))
+    const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+    await db.rpc('record_heartbeat', {
+      p_job_name: 'ai-daily-digest',
+      p_status: ok ? 'ok' : 'error',
+      p_detail: ok ? `${body?.sites ?? 0} sites` : (body?.error ?? body?.reason ?? 'admin digest not sent'),
+    })
+  } catch {
+    // table/function not migrated yet — ignore
+  }
+}
+
+Deno.serve(async (req) => {
+  const res = await handle(req)
+  if (req.method !== 'OPTIONS') await heartbeat(res)
+  return res
 })

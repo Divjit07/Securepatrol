@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (web + prerender)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+        env:
+          # Public, non-secret values only so the bundle builds like production.
+          # The anon key is already public in the web bundle; set it as a repo
+          # variable if you want CI builds to match prod exactly.
+          VITE_SUPABASE_URL: https://vktxadadhnrcuxtubzxr.supabase.co
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'ci-placeholder' }}
+      - name: No client branding in the build
+        # CLAUDE.md hard rule: a client's name, logo or domain must never ship.
+        run: |
+          if grep -rIil -e 'prodsec' -e 'productive security' dist; then
+            echo "::error::Client branding found in dist/ (see files above)"
+            exit 1
+          fi
+
+  edge-functions:
+    name: Type-check edge functions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # GUESS: the existing functions have never been type-checked. Non-blocking
+    # until a first green run proves they pass; then delete this line.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: |
+          for f in supabase/functions/*/index.ts; do
+            echo "::group::$f"
+            deno check --no-lock "$f"
+            echo "::endgroup::"
+          done

@@ -17,3 +17,7 @@ verify_jwt = true
 
 [functions.submit-incident-report]
 verify_jwt = true
+
+# Public status endpoint for uptime monitors; full report needs x-health-token.
+[functions.health-check]
+verify_jwt = false

@@ -6,6 +6,9 @@ import './index.css'
 import { AuthProvider } from './hooks/useAuth.jsx'
 import { flushOfflineQueue } from './lib/offlineQueue.js'
 import { isNativeShell as detectNativeShell } from './lib/native.js'
+import { installErrorReporter } from './lib/errorReporter.js'
+
+installErrorReporter()
 
 // The service worker is for the web PWA only. Inside the Capacitor wrap the app
 // is served from capacitor://localhost off the bundled dist, so a SW caching
