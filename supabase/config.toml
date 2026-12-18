@@ -17,3 +17,8 @@ verify_jwt = true
 
 [functions.submit-incident-report]
 verify_jwt = true
+
+# Telegram calls this webhook without a Supabase JWT; the function checks the
+# X-Telegram-Bot-Api-Secret-Token header against TELEGRAM_WEBHOOK_SECRET instead.
+[functions.telegram-bot]
+verify_jwt = false

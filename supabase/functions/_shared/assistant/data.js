@@ -1,23 +1,39 @@
 // Ops-assistant data layer. These are the deterministic queries the intent bot
-// runs — the exact same lookups the old AI tools used, but client-side through
-// the RLS-scoped Supabase client (row security still limits results to the
-// admin's own sites, same as before). Every number the assistant reports comes
-// from here; the intent layer only phrases it.
-import { supabase } from '../supabase.js'
+// runs. Every number the assistant reports comes from here; the intent layer
+// only phrases it.
+//
+// Every function takes a ctx = { db, role, siteIds }:
+//  - db: a Supabase client. In the web app it is the user's RLS-scoped client.
+//    In the Telegram bot it is a service-role client, so RLS does NOT apply and
+//    the explicit siteIds filter below is what keeps a user inside their sites.
+//  - role: 'admin' | 'super_admin' | 'client'
+//  - siteIds: array of site ids the user may see, or null = no extra filter
+//    (web: RLS scopes; bot: super_admin only).
+// Shared between the web app (Vite) and edge functions (Deno): no imports.
 
 const CLOCK_ROLES = ['shift_clock_in', 'shift_clock_out']
 
+// Apply the site scope to a query on a column holding a site id.
+function scoped(q, ctx, column = 'site_id') {
+  return ctx.siteIds ? q.in(column, ctx.siteIds) : q
+}
+
+/** True when the ctx may see this site id. */
+export function canSeeSite(ctx, siteId) {
+  return !ctx.siteIds || ctx.siteIds.includes(siteId)
+}
+
 /** Who is clocked in right now (+ recent clock-outs), across the admin's sites. */
-export async function getOnShiftNow() {
-  const { data: guards, error: gErr } = await supabase
-    .from('guards')
-    .select('id, name, active, sites(name)')
-    .eq('active', true)
+export async function getOnShiftNow(ctx) {
+  const { data: guards, error: gErr } = await scoped(
+    ctx.db.from('guards').select('id, name, active, sites(name)').eq('active', true),
+    ctx,
+  )
   if (gErr) throw new Error(gErr.message)
   if (!guards?.length) return { on_shift: [], recently_clocked_out: [] }
 
   const since = new Date(Date.now() - 16 * 3600000).toISOString()
-  const { data: punches, error: pErr } = await supabase
+  const { data: punches, error: pErr } = await ctx.db
     .from('scans')
     .select('guard_id, scanned_at, approval_note, checkpoints!inner(checkpoint_role)')
     .in('guard_id', guards.map((g) => g.id))
@@ -54,15 +70,15 @@ export async function getOnShiftNow() {
   return { on_shift, recently_clocked_out }
 }
 
-export async function listSites() {
-  const { data, error } = await supabase.from('sites').select('id, name').order('name')
+export async function listSites(ctx) {
+  const { data, error } = await scoped(ctx.db.from('sites').select('id, name').order('name'), ctx, 'id')
   if (error) throw new Error(error.message)
   return data || []
 }
 
 /** Paired clock-in/out sessions + total minutes for one guard in a window. */
-export async function getHours(guardId, startISO, endISO) {
-  const { data, error } = await supabase
+export async function getHours(ctx, guardId, startISO, endISO) {
+  const { data, error } = await ctx.db
     .from('scans')
     .select('scanned_at, checkpoints!inner(checkpoint_role)')
     .eq('guard_id', guardId)
@@ -95,8 +111,8 @@ export async function getHours(guardId, startISO, endISO) {
 }
 
 /** Raw clock punches for one guard in a window, newest first. */
-export async function getClockEvents(guardId, startISO, endISO) {
-  const { data, error } = await supabase
+export async function getClockEvents(ctx, guardId, startISO, endISO) {
+  const { data, error } = await ctx.db
     .from('scans')
     .select('scanned_at, approval_note, scan_input_method, checkpoints!inner(checkpoint_role)')
     .eq('guard_id', guardId)
@@ -116,8 +132,8 @@ export async function getClockEvents(guardId, startISO, endISO) {
 }
 
 /** Published roster shifts in a window, optionally filtered by site/guard. */
-export async function getSchedule({ startISO, endISO, siteId, guardId }) {
-  let q = supabase
+export async function getSchedule(ctx, { startISO, endISO, siteId, guardId }) {
+  let q = ctx.db
     .from('shifts')
     .select('starts_at, ends_at, guard_id, profiles:guard_id(name), sites(name)')
     .eq('status', 'published')
@@ -125,6 +141,7 @@ export async function getSchedule({ startISO, endISO, siteId, guardId }) {
     .lte('starts_at', endISO)
     .order('starts_at', { ascending: true })
     .limit(100)
+  q = scoped(q, ctx)
   if (siteId) q = q.eq('site_id', siteId)
   if (guardId) q = q.eq('guard_id', guardId)
   const { data, error } = await q
@@ -138,13 +155,14 @@ export async function getSchedule({ startISO, endISO, siteId, guardId }) {
 }
 
 /** Patrol pass-scans per checkpoint, GPS-reject count, and recorded misses. */
-export async function getPatrolActivity(siteId, startISO, endISO) {
-  const { data: floors, error: fErr } = await supabase.from('floors').select('id').eq('site_id', siteId)
+export async function getPatrolActivity(ctx, siteId, startISO, endISO) {
+  if (!canSeeSite(ctx, siteId)) throw new Error('Not authorized for this site')
+  const { data: floors, error: fErr } = await ctx.db.from('floors').select('id').eq('site_id', siteId)
   if (fErr) throw new Error(fErr.message)
   const floorIds = (floors || []).map((f) => f.id)
   if (!floorIds.length) return { checkpoints: [], gps_rejects: 0, misses: [] }
 
-  const { data: cps, error: cErr } = await supabase
+  const { data: cps, error: cErr } = await ctx.db
     .from('checkpoints')
     .select('id, name, checkpoint_role')
     .in('floor_id', floorIds)
@@ -154,14 +172,14 @@ export async function getPatrolActivity(siteId, startISO, endISO) {
   const cpIds = (cps || []).map((c) => c.id)
 
   const [{ data: scans, error: sErr }, missRes] = await Promise.all([
-    supabase
+    ctx.db
       .from('scans')
       .select('checkpoint_id, status')
       .in('checkpoint_id', cpIds)
       .gte('scanned_at', startISO)
       .lte('scanned_at', endISO)
       .limit(2000),
-    supabase
+    ctx.db
       .from('checkpoint_misses')
       .select('guard_id, checkpoint_id, window_start, profiles:guard_id(name)')
       .eq('site_id', siteId)
@@ -187,4 +205,58 @@ export async function getPatrolActivity(siteId, startISO, endISO) {
       at: m.window_start,
     })),
   }
+}
+
+/**
+ * Recent incident reports, newest first. Clients only ever get reviewed
+ * reports (mirrors the RLS gate from migration 033, which the bot's
+ * service-role client would otherwise bypass).
+ */
+export async function getIncidents(ctx, { startISO, endISO, siteId, limit = 10 }) {
+  let q = ctx.db
+    .from('incident_reports')
+    .select('id, created_at, description, attachments, photo_path, reviewed_at, site_id, sites(name), profiles:guard_id(name)')
+    .gte('created_at', startISO)
+    .lte('created_at', endISO)
+    .order('created_at', { ascending: false })
+    .limit(limit)
+  q = scoped(q, ctx)
+  if (siteId) q = q.eq('site_id', siteId)
+  if (ctx.role === 'client') q = q.not('reviewed_at', 'is', null)
+  const { data, error } = await q
+  if (error) throw new Error(error.message)
+  return (data || []).map((r) => {
+    const atts = Array.isArray(r.attachments) && r.attachments.length
+      ? r.attachments
+      : r.photo_path ? [{ path: r.photo_path, name: r.photo_path.split('/').pop(), kind: 'image' }] : []
+    return {
+      id: r.id,
+      at: r.created_at,
+      site: r.sites?.name || null,
+      guard: r.profiles?.name || null,
+      description: r.description || '',
+      reviewed: Boolean(r.reviewed_at),
+      attachments: atts
+        .filter((a) => a && a.path)
+        .map((a) => {
+          const mime = a.mime_type || a.type || ''
+          const kind = a.kind || (mime.startsWith('image/') || !mime ? 'image' : 'document')
+          return { path: a.path, name: a.name || '', mime, kind }
+        }),
+    }
+  })
+}
+
+/**
+ * Per-site operations summary from the same SQL the daily digest uses (039).
+ * Admins get get_admin_summary_data; clients get get_client_summary_data
+ * (no names, no pay). Both RPCs authorize the caller themselves, and the
+ * service-role bot is additionally limited by canSeeSite.
+ */
+export async function getSiteSummary(ctx, siteId, startISO, endISO) {
+  if (!canSeeSite(ctx, siteId)) throw new Error('Not authorized for this site')
+  const fn = ctx.role === 'client' ? 'get_client_summary_data' : 'get_admin_summary_data'
+  const { data, error } = await ctx.db.rpc(fn, { p_site_id: siteId, p_start: startISO, p_end: endISO })
+  if (error) throw new Error(error.message)
+  return data
 }

@@ -14,6 +14,7 @@ import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import Layout from '../components/Layout.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import TelegramConnect from '../components/TelegramConnect.jsx'
 import { AnimatedNumber } from '../components/overview/widgets.jsx'
 import { KPI_TONES } from '../lib/brandPalette.js'
 import { supabase } from '../lib/supabase.js'
@@ -407,6 +408,7 @@ export default function ClientReports({ demo = null }) {
       <PageHeader
         title="Reports"
         description={`Download scan history and guard hours for ${site?.name || 'your site'}.`}
+        action={<TelegramConnect />}
       />
 
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

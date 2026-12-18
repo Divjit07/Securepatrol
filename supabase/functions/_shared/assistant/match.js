@@ -29,6 +29,8 @@ const SYNONYMS = {
   locations: 'sites', location: 'sites', site: 'sites', properties: 'sites',
   guards: 'guard', officer: 'guard', officers: 'guard', staff: 'guard',
   whos: 'who', "who's": 'who',
+  incidents: 'incident', reports: 'report', summaries: 'summary', recap: 'summary', digest: 'summary',
+  photos: 'photo', pictures: 'photo', picture: 'photo', pics: 'photo', pic: 'photo', images: 'photo', image: 'photo',
 }
 
 export function tokenize(text) {
