@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Send, Sparkles, Trash2 } from 'lucide-react'
 import Layout from '../components/Layout.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import TelegramConnect from '../components/TelegramConnect.jsx'
 import { ask, SUGGESTIONS } from '../lib/assistant/index.js'
 
 const HISTORY_KEY = 'sp-assistant-history'
@@ -72,7 +73,8 @@ export default function AdminAssistant() {
     <Layout variant="admin">
       <PageHeader
         title="Assistant"
-        description="Ask about hours, schedules, patrols, and clock events — answers come straight from your data."
+        description="Ask about hours, schedules, patrols, incidents and reports — answers come straight from your data. Connect Telegram to ask from your phone."
+        action={<TelegramConnect />}
       />
 
       <div className="dk-card flex h-[calc(100vh-16rem)] min-h-[24rem] flex-col overflow-hidden">

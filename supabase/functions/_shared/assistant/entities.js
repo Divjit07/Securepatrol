@@ -2,33 +2,40 @@
 // question is about by matching real names from the database against the text.
 // Deterministic — a name either appears (whole name or a name-part token) or it
 // doesn't. Ambiguity (two "Raj"s) is surfaced so the UI can ask which one.
-import { supabase } from '../supabase.js'
 import { listSites } from './data.js'
 
 // Short-lived caches so a single conversation doesn't refetch the roster each
-// turn. Cleared naturally when the page reloads.
-let guardCache = null
-let guardCacheAt = 0
-let siteCache = null
-let siteCacheAt = 0
+// turn. Keyed by ctx object (WeakMap), so two bot users never share a cache.
 const TTL = 60_000
+const caches = new WeakMap()
 
-async function loadGuards() {
-  if (guardCache && Date.now() - guardCacheAt < TTL) return guardCache
-  const { data, error } = await supabase
-    .from('guards')
-    .select('id, name, active, sites(name)')
-  if (error) throw new Error(error.message)
-  guardCache = data || []
-  guardCacheAt = Date.now()
-  return guardCache
+function cacheFor(ctx) {
+  let c = caches.get(ctx)
+  if (!c) {
+    c = { guards: null, guardsAt: 0, sites: null, sitesAt: 0 }
+    caches.set(ctx, c)
+  }
+  return c
 }
 
-async function loadSites() {
-  if (siteCache && Date.now() - siteCacheAt < TTL) return siteCache
-  siteCache = await listSites()
-  siteCacheAt = Date.now()
-  return siteCache
+async function loadGuards(ctx) {
+  const c = cacheFor(ctx)
+  if (c.guards && Date.now() - c.guardsAt < TTL) return c.guards
+  let q = ctx.db.from('guards').select('id, name, active, site_id, sites(name)')
+  if (ctx.siteIds) q = q.in('site_id', ctx.siteIds)
+  const { data, error } = await q
+  if (error) throw new Error(error.message)
+  c.guards = data || []
+  c.guardsAt = Date.now()
+  return c.guards
+}
+
+async function loadSites(ctx) {
+  const c = cacheFor(ctx)
+  if (c.sites && Date.now() - c.sitesAt < TTL) return c.sites
+  c.sites = await listSites(ctx)
+  c.sitesAt = Date.now()
+  return c.sites
 }
 
 function normalize(text) {
@@ -47,8 +54,8 @@ const NAME_STOPWORDS = new Set([
  * any name-part (≥3 chars, first/last name) as a whole token.
  * Returns [{ id, name, active, site }] — 0, 1, or several.
  */
-export async function findGuardsInText(text) {
-  const guards = await loadGuards()
+export async function findGuardsInText(ctx, text) {
+  const guards = await loadGuards(ctx)
   const hay = normalize(text)
   const hits = new Map()
 
@@ -71,18 +78,18 @@ export async function findGuardsInText(text) {
 }
 
 /** Resolve a guard from a bare answer like "Raj Singh" (follow-up to "which one?"). */
-export async function resolveGuardByName(name) {
-  const guards = await loadGuards()
+export async function resolveGuardByName(ctx, name) {
+  const guards = await loadGuards(ctx)
   const q = normalize(name).trim()
   if (!q) return []
   const exact = guards.filter((g) => normalize(g.name).trim() === q)
   if (exact.length) return exact.map((g) => ({ id: g.id, name: g.name, active: g.active, site: g.sites?.name || null }))
-  return (await findGuardsInText(name))
+  return (await findGuardsInText(ctx, name))
 }
 
 /** Find sites referenced in the text (full name or a distinctive token). */
-export async function findSitesInText(text) {
-  const sites = await loadSites()
+export async function findSitesInText(ctx, text) {
+  const sites = await loadSites(ctx)
   const hay = normalize(text)
   const hits = new Map()
   for (const s of sites) {

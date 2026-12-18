@@ -540,6 +540,7 @@ produced negative hours and dropped evening scans.
 | `create-guard` / `delete-guard` / `create-client` / `delete-client` / `list-clients` | Admin UI | Auth-user + rows management with service role |
 | `submit-incident-report` | Guard UI | Stores incident, downloads attachments, emails admin (Resend, attachments inlined) |
 | `publish-schedule` | Roster **Publish** | Verifies caller is admin → flips drafts→published in range → per-guard Resend email with **.ics calendar attachment** + open-shift broadcast → logs to schedule_publications. Client falls back to direct DB publish (no emails) if undeployed |
+| `telegram-bot` | Telegram webhook (`verify_jwt=false`, secret-header auth) | Links admin/client accounts via one-time code (053), answers on-shift / hours / schedule / patrols / daily report / incidents (+ photos) with the shared assistant. Service-role, so every query is scoped by the caller's site ids; clients get reviewed incidents only and no hours/punches |
 | `roster-alerts` | **pg_cron every 10 min** | Detects: **late** (≥10 min after published start, no clock-in scan), **no_show** (≥30 min), **stale_patrol** (clocked in but no scan for > site `patrol_interval_minutes`). Dedupes via alert_events, inserts events, sends one Resend digest to `ROSTER_ALERTS_TO`/`INCIDENT_REPORT_TO` |
 
 Realtime channels: scans inserts (LiveFeed, useClientSiteData), shifts+profiles changes
@@ -559,6 +560,15 @@ accounting CSV) · timesheet sign-offs · client coverage view · per-site opera
 collapsible) · lazy-loaded routes.
 
 ### Built, awaiting a one-time step
+- **Telegram bot** (admins + clients; guards still clock in in the app) → see
+  `supabase/functions/telegram-bot/index.ts`. Steps: (1) create a bot with @BotFather;
+  (2) run `supabase/migrations/053_telegram_bot.sql`; (3) set function secrets
+  `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (random, A–Z a–z 0–9 _ -), optional
+  `KRONUS_APP_URL`; (4) `npm run deploy:telegram-bot`; (5) `TELEGRAM_BOT_TOKEN=… TELEGRAM_WEBHOOK_SECRET=…
+  npm run telegram:set-webhook`; (6) set `VITE_TELEGRAM_BOT_USERNAME` in Vercel so the
+  "Connect Telegram" button appears (Assistant page, client Reports page). The bot runs the
+  same deterministic assistant as `/admin/assistant` — engine now lives in
+  `supabase/functions/_shared/assistant/` and the web app imports it from there.
 - **Guards read only their own scans** → run `supabase/migrations/052_guards_read_own_scans_only.sql`.
   The base policy let a guard read every scan (with GPS) at their home site; the privacy
   policy says other guards can't see your location. Clients/admins unchanged.

@@ -2,8 +2,15 @@
 // (for the matcher), which entities it needs, a default date range, the query it
 // runs, and a template that turns the result into plain English. No LLM: the
 // template only formats numbers the database already computed.
+//
+// run(ctx, slots) gets the caller's ctx (see data.js). `roles` limits who may
+// use an intent; omitted = admins only. Clients never get hours or raw clock
+// punches (payroll data) — the same split the client portal makes.
+const ADMINS = ['admin', 'super_admin']
+const EVERYONE = ['admin', 'super_admin', 'client']
 import {
   getOnShiftNow, listSites, getHours, getClockEvents, getSchedule, getPatrolActivity,
+  getIncidents, getSiteSummary,
 } from './data.js'
 import { fmtTime, fmtDate, fmtDateTime, fmtHoursMinutes } from './dates.js'
 
@@ -18,7 +25,8 @@ const intents = [
     ],
     keywords: ['onshift'],
     needs: [],
-    async run() { return getOnShiftNow() },
+    roles: EVERYONE,
+    async run(ctx) { return getOnShiftNow(ctx) },
     render(r) {
       const lines = []
       if (!r.on_shift.length) {
@@ -49,7 +57,8 @@ const intents = [
     keywords: ['hours'],
     needs: ['guard'],
     defaultRange: 'this week',
-    async run({ guard, range }) { return getHours(guard.id, range.start, range.end) },
+    roles: ADMINS,
+    async run(ctx, { guard, range }) { return getHours(ctx, guard.id, range.start, range.end) },
     render(r, { guard, range }) {
       if (!r.sessions.length) return `${guard.name} has no clock punches ${range.label}.`
       const lines = [`${guard.name} — ${fmtHoursMinutes(r.total_minutes)} ${range.label} (${r.sessions.length} session${r.sessions.length === 1 ? '' : 's'}):`]
@@ -76,7 +85,8 @@ const intents = [
     keywords: ['clock'],
     needs: ['guard'],
     defaultRange: 'last 7 days',
-    async run({ guard, range }) { return getClockEvents(guard.id, range.start, range.end) },
+    roles: ADMINS,
+    async run(ctx, { guard, range }) { return getClockEvents(ctx, guard.id, range.start, range.end) },
     render(r, { guard, range }) {
       if (!r.length) return `${guard.name} has no clock punches ${range.label}.`
       const lines = [`${guard.name} — clock punches (${range.label}):`]
@@ -100,8 +110,9 @@ const intents = [
     needs: [],
     optional: ['guard', 'site'],
     defaultRange: 'this week',
-    async run({ range, guard, site }) {
-      return getSchedule({ startISO: range.start, endISO: range.end, guardId: guard?.id, siteId: site?.id })
+    roles: EVERYONE,
+    async run(ctx, { range, guard, site }) {
+      return getSchedule(ctx, { startISO: range.start, endISO: range.end, guardId: guard?.id, siteId: site?.id })
     },
     render(r, { range, guard, site }) {
       const scope = guard ? ` for ${guard.name}` : site ? ` at ${site.name}` : ''
@@ -124,7 +135,8 @@ const intents = [
     keywords: ['patrol', 'checkpoint', 'missed', 'reject'],
     needs: ['site'],
     defaultRange: 'last 7 days',
-    async run({ site, range }) { return getPatrolActivity(site.id, range.start, range.end) },
+    roles: EVERYONE,
+    async run(ctx, { site, range }) { return getPatrolActivity(ctx, site.id, range.start, range.end) },
     render(r, { site, range }) {
       const lines = [`Patrol activity — ${site.name}, ${range.label}:`]
       const totalPass = r.checkpoints.reduce((n, c) => n + c.pass_scans, 0)
@@ -147,10 +159,113 @@ const intents = [
     examples: ['list my sites', 'what sites do i have', 'show my sites', 'my locations', 'which sites'],
     keywords: ['sites'],
     needs: [],
-    async run() { return listSites() },
+    roles: EVERYONE,
+    async run(ctx) { return listSites(ctx) },
     render(r) {
       if (!r.length) return 'You don’t have any sites yet.'
       return [`Your sites (${r.length}):`, ...r.map((s) => `• ${s.name}`)].join('\n')
+    },
+  },
+
+  {
+    id: 'incidents',
+    examples: [
+      'incident reports', 'recent incidents', 'any incidents today', 'incidents at site',
+      'show incident photos', 'incident pictures', 'what incidents happened', 'latest incident report',
+    ],
+    keywords: ['incident', 'photo'],
+    needs: [],
+    optional: ['site'],
+    roles: EVERYONE,
+    defaultRange: 'last 7 days',
+    async run(ctx, { range, site }) {
+      return getIncidents(ctx, { startISO: range.start, endISO: range.end, siteId: site?.id })
+    },
+    render(r, { range, site }) {
+      const scope = site ? ` at ${site.name}` : ''
+      if (!r.length) return `No incident reports${scope} ${range.label}.`
+      const lines = [`Incident reports${scope}, ${range.label} (${r.length}${r.length === 10 ? ', newest shown' : ''}):`]
+      for (const i of r) {
+        const desc = i.description.length > 160 ? `${i.description.slice(0, 157)}…` : i.description
+        const photos = i.attachments.filter((a) => a.kind === 'image').length
+        const meta = [i.site, i.guard, photos ? `${photos} photo${photos === 1 ? '' : 's'}` : null, i.reviewed ? null : 'pending review']
+          .filter(Boolean).join(' · ')
+        lines.push(`• ${fmtDateTime(i.at)}${meta ? ` — ${meta}` : ''}`)
+        lines.push(`   ${desc}`)
+      }
+      return lines.join('\n')
+    },
+    // Images the chat surface can show next to the text (newest first).
+    attachments(r) {
+      const out = []
+      for (const i of r) {
+        for (const a of i.attachments) {
+          if (a.kind === 'image') out.push({ path: a.path, caption: `${fmtDateTime(i.at)}${i.site ? ` · ${i.site}` : ''}` })
+        }
+      }
+      return out
+    },
+  },
+
+  {
+    id: 'site_report',
+    examples: [
+      'daily report', 'report for site', 'site report', 'summary for site', 'how did last night go',
+      'give me a report', 'operations summary', 'send me the report', 'shift report', 'overnight report',
+    ],
+    keywords: ['report', 'summary'],
+    needs: ['site'],
+    roles: EVERYONE,
+    defaultRange: 'last 24 hours',
+    async run(ctx, { site, range }) {
+      const data = await getSiteSummary(ctx, site.id, range.start, range.end)
+      return { role: ctx.role, data }
+    },
+    render({ role, data: d }, { site, range }) {
+      if (!d) return `No data for ${site.name} ${range.label}.`
+      if (role === 'client') {
+        const cov = d.coverage || {}
+        const cp = d.checkpoints || {}
+        const staffing = {
+          fully_staffed: 'All scheduled shifts were staffed.',
+          gaps_under_review: 'Some coverage gaps are under review by management.',
+          no_shifts_scheduled: 'No shifts were scheduled in this window.',
+        }[d.staffing] || ''
+        const lines = [`${d.site_name || site.name} — ${range.label}:`]
+        lines.push(`• Coverage: ${cov.shifts_covered || 0} of ${cov.shifts_scheduled || 0} scheduled shift${(cov.shifts_scheduled || 0) === 1 ? '' : 's'} staffed.`)
+        lines.push(`• Patrols: ${cp.confirmed_visits || 0} confirmed checkpoint visit${(cp.confirmed_visits || 0) === 1 ? '' : 's'} across ${cp.total || 0} checkpoint${(cp.total || 0) === 1 ? '' : 's'}.`)
+        if ((d.reviewed_delays || 0) > 0) lines.push(`• ${d.reviewed_delays} delay${d.reviewed_delays === 1 ? '' : 's'} noted, all reviewed by management.`)
+        if (staffing) lines.push(staffing)
+        return lines.join('\n')
+      }
+      const lines = [`${d.site?.name || site.name} — ${range.label}:`]
+      const shifts = d.shifts || []
+      if (shifts.length) {
+        const worked = shifts.filter((x) => x.clock_in_at).length
+        const late = shifts.filter((x) => (x.late_minutes || 0) > 0).length
+        const noShow = shifts.filter((x) => x.no_show).length
+        lines.push(`• Coverage: ${shifts.length} shift${shifts.length === 1 ? '' : 's'}, ${worked} worked, ${late} late, ${noShow} no-show${noShow === 1 ? '' : 's'}.`)
+        for (const x of shifts.slice(0, 12)) {
+          if (x.no_show) { lines.push(`   – ${x.guard || 'Unassigned'}: no-show`); continue }
+          if (!x.clock_in_at) { lines.push(`   – ${x.guard || 'Unassigned'}: starts ${fmtTime(x.starts_at)}`); continue }
+          const out = x.clock_out_at ? fmtTime(x.clock_out_at) : (x.missing_clock_out ? 'no clock-out' : 'on shift')
+          lines.push(`   – ${x.guard}: ${fmtTime(x.clock_in_at)} → ${out}${(x.late_minutes || 0) > 0 ? ` (late ${x.late_minutes}m)` : ''}`)
+        }
+      } else {
+        lines.push('• No published shifts in this window.')
+      }
+      const cp = d.checkpoints || {}
+      lines.push(`• Patrols: ${cp.pass_scans || 0} scan${(cp.pass_scans || 0) === 1 ? '' : 's'}, ${cp.gps_rejects || 0} GPS reject${(cp.gps_rejects || 0) === 1 ? '' : 's'}.`)
+      const misses = d.misses || []
+      if (misses.length) {
+        lines.push(`• Missed checkpoints: ${misses.length}.`)
+        for (const m of misses.slice(0, 8)) lines.push(`   – ${m.guard} missed ${m.checkpoint} · ${fmtTime(m.window_start)}`)
+      }
+      const a = d.alerts || {}
+      if ((a.total || 0) > 0) lines.push(`• Alerts: ${a.total} (${a.unacknowledged || 0} unacknowledged).`)
+      const inc = d.incidents || {}
+      lines.push(`• Incidents: ${inc.total || 0}.`)
+      return lines.join('\n')
     },
   },
 ]
