@@ -559,7 +559,7 @@ accounting CSV) · timesheet sign-offs · client coverage view · per-site opera
 collapsible) · lazy-loaded routes.
 
 ### Built, awaiting a one-time step
-- **Mobile (car) patrols** → run `supabase/migrations/053_mobile_patrol.sql`, then on the Mac
+- **Mobile (car) patrols** → run `supabase/migrations/055_mobile_patrol.sql`, then on the Mac
   `npm install && npm run cap:sync` and rebuild in Xcode (adds the background-location plugin,
   `UIBackgroundModes: location` and the Always-location prompt). Pages: `/admin/patrol-routes`
   (build routes: stops = circle + minimum dwell), `/admin/patrols` + `/client/patrols` (night
