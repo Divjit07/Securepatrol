@@ -21,6 +21,7 @@ import {
   Wallet,
   ScrollText,
   Radio,
+  Car,
 } from 'lucide-react'
 import { Sparkles } from 'lucide-react'
 import Logo from './Logo.jsx'
@@ -58,6 +59,7 @@ export function buildAdminNavGroups({ canApproveScans, canManageShiftClock, isSu
       items: [
         { to: '/admin/sites', label: 'Sites', icon: Building2 },
         { to: '/admin/map', label: 'Live Map', icon: Radar },
+        { to: '/admin/patrols', label: 'Mobile Patrols', icon: Car },
         { to: '/admin/checkpoints', label: 'Checkpoints', icon: MapPin },
         { to: '/admin/guards', label: 'Guards', icon: ShieldCheck },
         { to: '/admin/clients', label: 'Clients', icon: Building2 },
@@ -88,6 +90,7 @@ const clientNavGroups = [
     label: 'Site',
     items: [
       { to: '/client/coverage', label: 'Coverage', icon: CalendarDays },
+      { to: '/client/patrols', label: 'Mobile Patrols', icon: Car },
       { to: '/client/checkpoints', label: 'Shift Clock', icon: Clock },
     ],
   },
@@ -107,6 +110,7 @@ const guardLinks = [
   { to: '/guard', label: 'Dashboard', end: true },
   { to: '/guard/scan', label: 'Scan' },
   { to: '/guard/schedule', label: 'Schedule' },
+  { to: '/guard/patrol', label: 'Patrol', needsClock: true },
   { to: '/guard/incident', label: 'Report', needsClock: true },
   { to: '/guard/history', label: 'History', needsClock: true },
 ]

@@ -42,7 +42,7 @@ const PRIVACY = {
   ),
   summary: [
     'Kronus is a work app. Your security company creates your account and decides what is recorded.',
-    'Your location is saved only at the moment you clock in or out, tap a checkpoint, or send an incident report. Never in the background.',
+    'Your location is saved when you clock in or out, tap a checkpoint, or send an incident report. The only continuous tracking is a mobile patrol you start yourself, and it stops when you end it.',
     'We don’t sell your data, show ads, or use analytics or tracking tools.',
     'To see, fix or delete your data, ask your company’s admin or email us.',
   ],
@@ -119,7 +119,7 @@ const PRIVACY = {
       h: 'When location is recorded',
       body: (
         <>
-          <p>Kronus saves your position at three moments only:</p>
+          <p>Kronus saves your position at these moments only:</p>
           <ul>
             <li>
               <strong>Clocking in or out.</strong> It confirms you are at the site. Clocking out
@@ -132,12 +132,19 @@ const PRIVACY = {
             <li>
               <strong>Sending an incident report.</strong> So the office knows where it happened.
             </li>
+            <li>
+              <strong>During a mobile patrol you start.</strong> On a vehicle patrol route, tapping
+              Start patrol records your route every few seconds, including with the phone locked,
+              so your company and its client can see which stops you visited and for how long.
+              Recording stops the moment you tap End patrol. Nothing is recorded between patrols.
+            </li>
           </ul>
           <p>
             During a shift, while the clock-in screen is open, the app checks your position on your
             phone to show whether you are inside the site boundary. That check stays on your phone
-            and is not saved. Kronus never tracks you in the background or when the app is closed,
-            and there is no continuous trail of where you have been.
+            and is not saved. Outside a mobile patrol you started, Kronus never tracks you in the
+            background or when the app is closed, and there is no continuous trail of where you
+            have been.
           </p>
           <p>
             You can turn location off at any time in your phone’s settings (on iPhone: Settings →
@@ -177,7 +184,7 @@ const PRIVACY = {
               ],
               [
                 'Your company’s client',
-                'The client whose property you guard can see, for their site only: patrol records (time, checkpoint and location of each tap), published shifts, guards’ names and work emails, and incident reports after your company has reviewed them. Clients can’t see pay rates, timesheets or internal alerts.',
+                'The client whose property you guard can see, for their site only: patrol records (time, checkpoint and location of each tap, and the route driven on mobile patrols at their site), published shifts, guards’ names and work emails, and incident reports after your company has reviewed them. Clients can’t see pay rates, timesheets or internal alerts.',
               ],
               [
                 'Other guards',

@@ -559,6 +559,15 @@ accounting CSV) · timesheet sign-offs · client coverage view · per-site opera
 collapsible) · lazy-loaded routes.
 
 ### Built, awaiting a one-time step
+- **Mobile (car) patrols** → run `supabase/migrations/055_mobile_patrol.sql`, then on the Mac
+  `npm install && npm run cap:sync` and rebuild in Xcode (adds the background-location plugin,
+  `UIBackgroundModes: location` and the Always-location prompt). Pages: `/admin/patrol-routes`
+  (build routes: stops = circle + minimum dwell), `/admin/patrols` + `/client/patrols` (night
+  replay: scrubber, per-stop arrived/stayed/needed, distance, GPS gaps, simulated-GPS flag),
+  `/guard/patrol` (pick route → Start → live dwell timers → End with a note if stops missed).
+  Raw `patrol_pings` are immutable; visits/dwell are derived in `src/lib/patrol/visits.js`.
+  Browser guards get foreground-only GPS (Wake Lock + "keep screen on" notice); the iOS app
+  records with the phone locked. Harness: `/dev/patrol` (`?view=replay|client|routes|start`).
 - **Guards read only their own scans** → run `supabase/migrations/052_guards_read_own_scans_only.sql`.
   The base policy let a guard read every scan (with GPS) at their home site; the privacy
   policy says other guards can't see your location. Clients/admins unchanged.
