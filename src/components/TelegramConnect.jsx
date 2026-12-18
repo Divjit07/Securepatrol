@@ -25,7 +25,7 @@ export default function TelegramConnect() {
       .select('telegram_username, linked_at')
       .eq('user_id', user.id)
       .maybeSingle()
-    // Table missing (053 not run yet) → behave as "not linked" quietly.
+    // Table missing (054 not run yet) → behave as "not linked" quietly.
     setLink(err ? null : data || null)
   }, [user])
 
