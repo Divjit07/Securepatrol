@@ -290,15 +290,15 @@ SECURITY DEFINER RPCs, never direct UPDATE policies.
 
 ### Public
 **`/` — Home.jsx (marketing homepage, prerendered).** Light "paper" sales page for
-non-technical Canadian guard-company owners (benchmark: guardowlco.com): hero with a **live
-shift demo** (guard phone scans → client portal feed fills → late alert rises and clears;
-pausable) → module strip → **one night** pinned scroll story (scroll = clock; night turns to
-day at 08:40; clickable time rail; plain list without JS / reduced motion) → **how it works**
-simulator (put tags on a building cutaway, walk the round, send the client report) → **old way vs Kronus** switch (dark
-until switched, then paper) → **walk the round** flashlight patrol (dark; tap 5 tags, client
-feed fills, lights come on) → **product tour** tabs → **your client asks** chat → **GPS
-tracking** replay map (light; geofence on clock-in/out only, tap proves the patrol) →
-**savings calculator** → industries → pricing → FAQ → dark demo form + footer.
+non-technical Canadian guard-company owners (benchmark: guardowlco.com). **Slimmed 2026-12 to
+five sections after the hero:** hero (film + **live shift demo** + module strip) → **old way vs
+Kronus** switch → **product tour** tabs → **try it yourself** (`TrySection`, links to the
+hands-on demos, copy in `TRY`) → pricing → FAQ → demo form + footer. The hands-on demos now
+live only on their keyword landing pages: simulator → `/guard-tour-app`, flashlight patrol +
+GPS replay map (`GpsSection`, via `extra: 'gps'` in pages.js) → `/gps-guard-tracking`,
+savings calculator → `/security-guard-scheduling-software`, client chat →
+`/incident-reporting-software`. `NightStory` and the industries strip are no longer rendered
+anywhere (components/copy kept in sections.jsx / content.js).
 - **All copy lives in `src/marketing/content.js`** (also feeds the JSON-LD, incl. FAQPage). Rule:
   only claim what the code does — no accounting sync, deductions CPP + EI only, no "AI" (use
   "smart"/"automated"), GPS = per-scan/clock-in only (no continuous vehicle tracking).
@@ -345,6 +345,13 @@ feature bullets, gold "PRODUCTIVE SECURITY INC." accent), right form card — EM
 HomeRedirect routes by role (`/admin`, `/client`, `/guard`).
 
 ### Admin portal (SidebarLayout)
+**`/admin` — AdminDashboard "Overview" (exception-first, 2026-12).** `OverviewBoard` order:
+(1) **action queue** — open `alert_events`, worst first (no-show → late/missed/stale), each with
+"Open site" + "Handled" (acknowledge); collapses to one green "All clear" line when empty;
+(2) **Right now** card — on duty (avatars), late, no-show, coverage bar; (3) **Sites** — sites
+under 50% scanned or with no guards expanded under "Needs a look", the rest folded into an
+"On track" grid; (4) **Setup to fix** — unassigned guards, sites with no guards / no GPS
+boundary / no checkpoints (replaces the old amber unassigned banner). Older notes below:
 **`/admin` — AdminDashboard "Overview".** Header action: **"+ New Site"** (blue-600 CTA)
 → inline create form (name+address, Create/Cancel). KPI row (4 cards): Sites, Active guards
 (hint: unassigned count), Scans today (sum), Avg compliance. Amber banner when guards are
@@ -493,6 +500,12 @@ loading state (was a past UX fix — keep it obviously tappable).
 **`/guard/history` — GuardHistory.** Today's scans for the logged-in guard (list).
 
 ### Client portal (SidebarLayout)
+**`/client` — ClientDashboard (exception-first, 2026-12).** Opens with `ClientStatusHero`: one
+sentence answering "is tonight fine?" from `buildClientStatus` — green all good / amber no patrol
+scan for longer than `sites.patrol_interval_minutes` / red no clock-in 10+ min after the shift
+start / neutral before shift, closed day or past date — plus clock-ins and patrol checkpoints
+not scanned yet. Then ClientShiftBar, on-site activity, live feed, message board. Preview every
+state at `/dev/client?state=ok|stale|noshow|before`. Older note:
 **`/client` — ClientDashboard "Scan History".** Date-picked scan table for their site +
 shift stats bar; realtime insert updates.
 **`/client/coverage` — ClientCoverage "Coverage".** Week nav (‹ label ›); emerald **"On duty

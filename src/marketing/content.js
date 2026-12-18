@@ -38,13 +38,27 @@ export const SITE = {
 }
 
 export const NAV = [
-  { label: 'How it works', href: '#how-it-works' },
-  { label: 'Try a patrol', href: '#patrol' },
   { label: 'Product', href: '#tour' },
-  { label: 'GPS tracking', href: '#gps' },
+  { label: 'Try it', href: '#try' },
   { label: 'Pricing', href: '#pricing' },
   { label: 'FAQ', href: '#faq' },
 ]
+
+/**
+ * Homepage "try it yourself" grid. The hands-on demos used to stack on the
+ * homepage; each now lives on the landing page for its search intent, and the
+ * homepage links to them here (2026-12 slim-down).
+ */
+export const TRY = {
+  title: 'Try it yourself',
+  intro: 'Each one takes under a minute and runs right in your browser. No sign-up.',
+  items: [
+    { href: '/gps-guard-tracking', title: 'Walk a patrol round', body: 'Tap five tags in the dark, watch the client’s screen fill in, then replay the route on a GPS map.' },
+    { href: '/guard-tour-app', title: 'Set up a building', body: 'Put checkpoints on a building, walk the round and send the client report.' },
+    { href: '/security-guard-scheduling-software', title: 'Work out your savings', body: 'Put in your guards and sites and see the hours you get back each month.' },
+    { href: '/incident-reporting-software', title: 'Answer a client in seconds', body: 'Ask the questions property managers ask and see the proof Kronus puts in front of them.' },
+  ],
+}
 
 export const HERO = {
   eyebrow: 'Made in Toronto · Prices in Canadian dollars',

@@ -26,9 +26,9 @@ const SITES = [
 ]
 
 const ALERTS = [
-  { id: 'a1', type: 'no_show', typeLabel: 'No-show', siteName: 'Liberty Village Lofts', when: '9:40 PM', message: 'Test Guard has NOT clocked in — shift started 9:00 PM (40 min ago).' },
-  { id: 'a2', type: 'stale_patrol', typeLabel: 'Stale patrol', siteName: '800 Bathurst-DJ', when: '8:10 PM', message: 'Sukhi: no checkpoint scan for 130 minutes (site limit 120).' },
-  { id: 'a3', type: 'late', typeLabel: 'Late', siteName: 'Union Station Concourse', when: '11:12 AM', message: 'Divjit Singh is running late — shift started 11:00 AM, no clock-in yet.' },
+  { id: 'a1', type: 'no_show', typeLabel: 'No-show', siteId: '4', siteName: 'Liberty Village Lofts', when: '9:40 PM', message: 'Test Guard has NOT clocked in — shift started 9:00 PM (40 min ago).' },
+  { id: 'a2', type: 'stale_patrol', typeLabel: 'Stale patrol', siteId: '1', siteName: '800 Bathurst-DJ', when: '8:10 PM', message: 'Sukhi: no checkpoint scan for 130 minutes (site limit 120).' },
+  { id: 'a3', type: 'late', typeLabel: 'Late', siteId: '3', siteName: 'Union Station Concourse', when: '11:12 AM', message: 'Divjit Singh is running late — shift started 11:00 AM, no clock-in yet.' },
 ]
 
 export default function AdminPreview() {
