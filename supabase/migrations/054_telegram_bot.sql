@@ -1,4 +1,4 @@
--- 053: Telegram bot — link a Kronus admin/client account to a Telegram chat.
+-- 054: Telegram bot — link a Kronus admin/client account to a Telegram chat.
 --
 -- Flow: the signed-in user taps "Connect Telegram" in the web app, which calls
 -- create_telegram_link_code() and opens t.me/<bot>?start=<code>. Telegram then

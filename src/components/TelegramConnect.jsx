@@ -7,7 +7,7 @@ const BOT = (import.meta.env.VITE_TELEGRAM_BOT_USERNAME || '').replace(/^@/, '')
 
 /**
  * "Connect Telegram" for admins and clients. Asks the database for a one-time
- * code (migration 053) and opens t.me/<bot>?start=<code>; the telegram-bot
+ * code (migration 054) and opens t.me/<bot>?start=<code>; the telegram-bot
  * edge function redeems it. Hidden when VITE_TELEGRAM_BOT_USERNAME is unset, so
  * nothing shows until the bot exists.
  */
