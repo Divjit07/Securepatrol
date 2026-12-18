@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
     const clients = await Promise.all(
       filtered.map(async (c) => {
         const { data: authUser } = await adminClient.auth.admin.getUserById(c.id)
-        const site = c.sites as { id: string; name: string; address: string | null } | null
+        const site = c.sites as unknown as { id: string; name: string; address: string | null } | null
         return {
           id: c.id,
           name: c.name,
@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), {
+    return new Response(JSON.stringify({ error: (err as Error).message }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })

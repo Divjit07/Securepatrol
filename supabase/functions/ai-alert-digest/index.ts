@@ -81,8 +81,8 @@ Deno.serve(async (req) => {
 
     const rows = events.map((e) => ({
       type: e.event_type,
-      guard: e.profiles?.name || 'Unknown guard',
-      site: e.sites?.name || 'Unknown site',
+      guard: (e.profiles as unknown as { name?: string } | null)?.name || 'Unknown guard',
+      site: (e.sites as unknown as { name?: string } | null)?.name || 'Unknown site',
       at: e.created_at,
       message: e.message,
     }))

@@ -243,7 +243,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    const siteName = profile.sites?.name || 'Unknown site'
+    const siteName = (profile.sites as unknown as { name?: string } | null)?.name || 'Unknown site'
     const createdAt = new Date(report.created_at).toLocaleString('en-CA', {
       timeZone: 'America/Toronto',
       dateStyle: 'medium',
@@ -286,7 +286,7 @@ Deno.serve(async (req) => {
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     )
   } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), {
+    return new Response(JSON.stringify({ error: (err as Error).message }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })

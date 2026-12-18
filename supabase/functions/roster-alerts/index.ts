@@ -24,7 +24,8 @@ const FROM_EMAIL = Deno.env.get('SCHEDULE_FROM') || Deno.env.get('INCIDENT_REPOR
  */
 type Templates = Record<string, { subject: string | null; body: string }>
 
-async function loadTemplates(db: ReturnType<typeof createClient>): Promise<Templates> {
+// deno-lint-ignore no-explicit-any
+async function loadTemplates(db: any): Promise<Templates> {
   try {
     const { data, error } = await db.from('alert_templates').select('key, subject, body')
     if (error || !data) return {}
@@ -51,6 +52,19 @@ function say(
   return tpl ? render(tpl, values) : fallback
 }
 
+/**
+ * Heartbeat for the health check (migration 053). Uses its own service-role
+ * client so it works from the catch block too. Never fails the run.
+ */
+async function heartbeat(status: 'ok' | 'error', detail: string) {
+  try {
+    const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+    await db.rpc('record_heartbeat', { p_job_name: 'roster-alerts', p_status: status, p_detail: detail })
+  } catch {
+    // table/function not migrated yet — ignore
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
@@ -74,6 +88,7 @@ Deno.serve(async (req) => {
       .gte('starts_at', new Date(nowMs - 24 * 3600000).toISOString())
     if (shiftErr) throw shiftErr
     if (!shifts?.length) {
+      await heartbeat('ok', '0 shifts in window')
       return new Response(JSON.stringify({ success: true, events: 0 }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
@@ -226,11 +241,16 @@ Deno.serve(async (req) => {
       }
     }
 
+    await heartbeat(
+      emailError && newEvents.length ? 'error' : 'ok',
+      `${newEvents.length} events${emailError ? `; email failed: ${emailError}` : ''}`,
+    )
     return new Response(
       JSON.stringify({ success: true, events: newEvents.length, emailed, email_error: emailError }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     )
   } catch (err) {
+    await heartbeat('error', (err as Error).message)
     return new Response(JSON.stringify({ success: false, error: (err as Error).message }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

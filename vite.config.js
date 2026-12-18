@@ -5,8 +5,15 @@ import { fileURLToPath } from 'node:url'
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url))
 
+// Release tag stamped on reported client errors (src/lib/errorReporter.js).
+// Vercel sets VERCEL_GIT_COMMIT_SHA at build time; GitHub Actions sets GITHUB_SHA.
+const release = (process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || 'local').slice(0, 12)
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  define: {
+    __APP_RELEASE__: JSON.stringify(release),
+  },
   optimizeDeps: {
     include: ['three', '@react-three/fiber', '@react-three/drei'],
   },
