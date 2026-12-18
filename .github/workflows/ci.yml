@@ -40,9 +40,6 @@ jobs:
     name: Type-check edge functions
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # GUESS: the existing functions have never been type-checked. Non-blocking
-    # until a first green run proves they pass; then delete this line.
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2

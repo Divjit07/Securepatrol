@@ -144,7 +144,8 @@ async function buildReport() {
   }
 }
 
-async function maybeAlert(db: ReturnType<typeof createClient>, status: Level, problems: Problem[]) {
+// deno-lint-ignore no-explicit-any -- untyped schema; rows are read defensively
+async function maybeAlert(db: any, status: Level, problems: Problem[]) {
   const { data: state } = await db.from('ops_alert_state').select('*').eq('id', true).maybeSingle()
   const prevStatus: Level = (state?.last_status as Level) ?? 'ok'
   const summary = problems.map((p) => `${p.check}: ${p.detail}`).sort().join('\n')
